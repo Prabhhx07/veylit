@@ -108,7 +108,8 @@ struct BlackGlass<S: Shape>: View {
     var body: some View {
         ZStack {
             if #available(macOS 26, *) {
-                Color.clear.glassEffect(.regular.tint(Color.black.opacity(density)), in: shape)
+                // No tint: macOS only applies it fully in the key window, so a click would turn the glass black.
+                Color.clear.glassEffect(.regular, in: shape)
             } else {
                 shape.fill(.ultraThinMaterial)
             }
