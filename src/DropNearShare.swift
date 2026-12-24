@@ -29,19 +29,26 @@ final class TCPLink: DropLink, @unchecked Sendable {
     var isBluetooth: Bool { false }
     private var closed = false
 
-    private init(host: String, port: UInt16) {
+    private init(endpoint: NWEndpoint, host: String) {
         remoteHost = host
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         tcp.connectionTimeout = 5
         let params = NWParameters(tls: nil, tcp: tcp)
         params.serviceClass = .responsiveData
-        connection = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: params)
+        connection = NWConnection(to: endpoint, using: params)
     }
 
     /// Opens a TCP connection, failing after `timeout` seconds.
     static func connect(host: String, port: UInt16, timeout: TimeInterval, queue: DispatchQueue) async throws -> TCPLink {
-        let link = TCPLink(host: host, port: port)
+        try await connect(to: .hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!), name: host, timeout: timeout, queue: queue,
+                          refused: "The PC refused the connection. Is Nearby sharing turned on?")
+    }
+
+    /// The same for any endpoint, such as a Bonjour service. `name` is what
+    /// error messages call the other device.
+    static func connect(to endpoint: NWEndpoint, name host: String, timeout: TimeInterval, queue: DispatchQueue, refused: String) async throws -> TCPLink {
+        let link = TCPLink(endpoint: endpoint, host: host)
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             let once = OnceFlag()
             @Sendable func finish(_ r: Result<Void, Error>) {
@@ -54,7 +61,7 @@ final class TCPLink: DropLink, @unchecked Sendable {
                 case .ready: finish(.success(()))
                 case .failed(let e): finish(.failure(DropError.unreachable("Couldn't reach \(host) (\(e.localizedDescription)).")))
                 case .waiting(let e):
-                    if case .posix(let code) = e, code == .ECONNREFUSED { link.connection.cancel(); finish(.failure(DropError.refused("The PC refused the connection. Is Nearby sharing turned on?"))) }
+                    if case .posix(let code) = e, code == .ECONNREFUSED { link.connection.cancel(); finish(.failure(DropError.refused(refused))) }
                 case .cancelled: finish(.failure(DropError.cancelled))
                 default: break
                 }
@@ -779,11 +786,15 @@ final class DropSendFile: @unchecked Sendable {
     let url: URL
     let name: String
     let size: UInt64
+    /// Where the file sat inside a dropped folder, for receivers that can
+    /// rebuild folders ("Trip/Day 1").
+    let folder: String?
     private let fd: Int32
 
-    init(url: URL, name: String) throws {
+    init(url: URL, name: String, folder: String? = nil) throws {
         self.url = url
         self.name = name
+        self.folder = folder
         fd = open(url.path, O_RDONLY)
         guard fd >= 0 else { throw DropError.io("Couldn't open \(url.lastPathComponent).") }
         var st = stat()

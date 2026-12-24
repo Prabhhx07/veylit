@@ -5,7 +5,7 @@
 <h1 align="center">Veylit</h1>
 
 <p align="center"><b>A Dynamic Island for your Mac. Free and open source.</b><br>
-Music, focus, files, your day, and AirDrop-style sending to Windows PCs, right where you already look.</p>
+Music, focus, files, your day, and AirDrop-style sending to Windows PCs and Android phones, right where you already look.</p>
 
 <p align="center">
   <a href="https://tryveylit.com"><b>tryveylit.com</b></a> ·
@@ -71,7 +71,7 @@ turn this off or check by hand in **Settings › About**.
 | **Automatic privacy** | Screen sharing, presenting or (optionally) your camera turns Privacy on by itself, so titles, notes and clips stay hidden, then turns it off afterwards. |
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
 | **Focus** | 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
-| **Drop** | Send files to Windows PCs with no app on the PC. Veylit speaks Windows' built-in Nearby sharing, so the PC shows its own Accept button. Drag files to the island, let go on **Drop**, pick the PC. Encrypted, straight over your network (or Bluetooth), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
+| **Drop** | Send files to Windows PCs and Android phones with nothing to install on them. Veylit speaks Windows' built-in Nearby sharing and Android's built-in Quick Share. Drag files to the island, let go on **Drop**, then pick the PC, or choose **Android phone** and scan the code with its camera. Encrypted, straight over your network (or Bluetooth to a PC), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
 | **Shelf** | Drop files on the island and pick them up anywhere. Preview, open, AirDrop. Originals never move. |
 | **Floating note** | ⌃⌥N opens a small note over anything, full-screen apps too. Type or paste a picture. It can save to Apple Notes, and a side panel opens your existing notes. |
 | **HUDs** | Volume, brightness and charging appear in the island as they change. |
@@ -145,6 +145,8 @@ updater with an Ed25519 key (`scripts/sign_update.swift`); its public half is in
 | `src/Activities.swift` | Focus, note and shelf model; App Intents |
 | `src/DropWire.swift` | Drop: MS-CDP framing, Bond/ValueSet, session crypto, device certificate |
 | `src/DropNearShare.swift` | Drop: network discovery, TCP link, CDP session, Nearby sharing sender |
+| `src/DropQuickShareWire.swift` | Drop: Quick Share messages, UKEY2 key exchange, encryption, adverts, QR invites |
+| `src/DropQuickShare.swift` | Drop: finds Android phones (Bonjour) and sends to them |
 | `src/DropBluetooth.swift` | Drop: Bluetooth LE beacons, RFCOMM link, OBEX Object Push |
 | `src/DropServer.swift` | Drop: expiring download links (local HTTP server, QR) |
 | `src/DropEngine.swift` | Drop: devices, transport choice, transfers, history |
@@ -205,6 +207,10 @@ With Settings → Today & Alerts → *Allow Shortcuts* on:
   crypto against OpenSSL, but **not yet against a real Windows PC**. See
   [docs/VEYLIT-DROP.md](docs/VEYLIT-DROP.md) for what's verified and the manual test plan.
   macOS has no Wi-Fi Direct, so the PC must share a network with the Mac or use Bluetooth.
+- Sending to Android is an independent implementation of Google's Quick Share protocol. It's tested
+  against Google's own receiver on an Android 17 emulator, and has sent a file to a Samsung Galaxy
+  S22 Ultra. Other phones are still untested. macOS can't send the Bluetooth signal that wakes Quick Share, so the phone scans
+  a code or opens its Receive screen, and it must share a Wi-Fi network with the Mac.
 - Releases are self-signed, not notarised by Apple (that needs a paid developer account). macOS
   asks you to confirm Veylit once on first launch. Pass `VEYLIT_SIGN_IDENTITY` and
   `VEYLIT_NOTARY_PROFILE` to `build.sh` for a Developer ID release.

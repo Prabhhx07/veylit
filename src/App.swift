@@ -308,6 +308,9 @@ enum Debug {
             let files = (q("paths") ?? "").split(separator: ",").map { URL(fileURLWithPath: String($0)) }
             if !files.isEmpty { DropModel.shared.stage(files) }
             if let host = q("host") { DropModel.shared.addDebugDevice(name: q("name") ?? "SIMULATED-PC", host: host, port: UInt16(q("port") ?? "5040") ?? 5040, type: Int(q("type") ?? "15") ?? 15) }
+            if let port = q("phoneport").flatMap(UInt16.init) { DropModel.shared.addDebugPhone(name: q("name") ?? "Test Phone", host: q("phonehost") ?? "127.0.0.1", port: port) }
+            if q("invite") == "1" { DropModel.shared.invitePhone() }
+            if q("guide") != nil { DropModel.shared.showGuide(q("guide") == "setup" ? .setup : .notFound, phone: q("guide") == "phone") }
             if q("send") == "1", let d = DropModel.shared.devices.first { DropModel.shared.send(to: d) }
             if q("link") == "1" { DropModel.shared.shareLink() }
             if q("drag") != nil { model.dropTargeted = true; model.dragZone = q("drag") == "shelf" ? .shelf : .drop }

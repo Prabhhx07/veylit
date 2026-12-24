@@ -1,6 +1,8 @@
 # Veylit Drop
 
-AirDrop-style sending from a Mac to Windows PCs. **Nothing to install on the PC.** Veylit speaks Windows' own *Nearby sharing* protocol, so the PC shows its normal "Accept / Decline" notification and saves to Downloads.
+AirDrop-style sending from a Mac to Windows PCs and Android phones, with **nothing to install on them**. Sections 1 to 8 are about Windows; [section 9](#9-android-phones) covers Android.
+
+Veylit speaks Windows' own *Nearby sharing* protocol, so the PC shows its normal "Accept / Decline" notification and saves to Downloads.
 
 Drag files onto the island and let go on **Drop** (the right half). Pick the PC. Accept on the PC. You can also right-click files in Finder › Services › **Send with Veylit Drop**, or open `veylit://drop?path=/path/to/file`.
 
@@ -90,7 +92,7 @@ All numbers are from `scripts/test.sh` on an Apple Silicon Mac running macOS 26.
 
 ## 6. Tests
 
-`scripts/test.sh` builds and runs both suites (the island tests, unchanged, and Drop):
+`scripts/test.sh` builds and runs every suite. `DropTests` covers Windows:
 
 * **Wire formats:** Bond field headers, varints, zig-zag, UTF-16 strings and a whole ValueSet checked byte-for-byte against the Bond spec; .NET GUID layout; CDP header; presence request bytes; presence response parsing; framing across reads.
 * **Crypto, checked against OpenSSL as an independent oracle:** IV derivation (AES-ECB), AES-128-CBC body and HMAC-SHA256 all match OpenSSL output; tamper rejection; the padding rule (no padding block when already aligned); ECDH agreement and off-curve rejection; the X.509 certificate parses and its self-signature verifies in OpenSSL; thumbprint signatures are bound to both nonces and the certificate.
@@ -132,4 +134,74 @@ For development, a receiver you can send to without a PC:
 # build tests/DropTests.swift (see scripts/test.sh), then:
 ./DropTests --simulate-pc ~/Downloads/inbox        # prints PORT n
 open "veylit://debug/drop?host=127.0.0.1&port=n&name=TEST-PC&paths=/path/file"
+```
+
+## 9. Android phones
+
+Veylit speaks **Quick Share**, the sharing built into Android through Google Play services.
+
+### How it works for people
+
+1. Drag files onto the island, let go on **Drop**, choose **Android phone**.
+2. Scan the code with the phone's camera and tap the link. The files go over by themselves. There's no Accept step, because scanning was the yes.
+
+Or open **Quick Share › Receive** on the phone. It shows up in the picker by name, asks before taking anything, and both screens show the same four-digit PIN. Files land in `Downloads/Quick Share`.
+
+### Why a code
+
+Phones stay silent until they hear a Bluetooth LE beacon carrying *service data*. `CBPeripheralManager` only lets a Mac advertise names and service UUIDs, so a Mac can't send it. A scanned code, or the open Receive screen, makes the phone announce itself over Bonjour, which a Mac can hear. The code is Google's own format (`https://quickshare.google/qrcode#key=…`), handled by the phone without visiting a website.
+
+The panel also offers **AirDrop**, since some newer Android phones can receive it. That hands the files to macOS and hasn't been tested with a phone.
+
+### Protocol
+
+| Step | What happens |
+|---|---|
+| Discovery | Bonjour `_FC9F5ED42C8A._tcp`. The TXT record holds the device's type and name, or, for a hidden phone that scanned the code, its name encrypted for the code's owner. |
+| Key exchange | UKEY2 over TCP: P-256, with the Mac committing to its key first so nobody in between can steer the PIN. |
+| Messages | AES-256-CBC, then HMAC-SHA256, with a counter in each direction. Altered, repeated, missing or reordered messages end the session. |
+| Trust | After a scan, the Mac signs the session's secret with the key from the code, and the phone skips its prompt. Each code is used for one send and expires after 5 minutes. |
+| Transfer | The Mac *pushes* 512 KB chunks, at most four at a time, read from disk as they go. |
+| Done | Only when the phone says goodbye after the last byte. If the connection just closes, Veylit says it couldn't confirm. |
+
+Seen on Google's receiver, and easy to trip over:
+
+* **It drops messages that arrive before it's ready**, then waits forever. Veylit lets the phone speak first.
+* **One empty file makes it reject the whole send.** Veylit says which file it is before connecting.
+* The code's key must carry its true parity byte (`02` or `03`), or the signature fails for half of all codes and the phone asks after all.
+
+**Folders** are sent as real folders. If a phone couldn't rebuild one exactly (empty files or folders, links, app bundles, over 500 files), it goes as a `.zip`.
+
+### Limits
+
+* The phone and the Mac need the same network. Guest Wi-Fi often stops devices from seeing each other.
+* A *visible* phone that scans repeats a token from the code on the local network, where someone else could copy it. If two devices answer one code at once, Veylit sends to neither and shows both to choose from.
+* As with Quick Share itself, comparing the PIN is what rules out someone in the middle when a phone is picked by name.
+* A phone that leaves without a goodbye can stay listed for a while. If it doesn't answer, Veylit hides it until it announces itself again.
+* Phones only. PCs, Macs and Chromebooks that announce Quick Share aren't listed.
+* Receiving from a phone isn't supported.
+
+### What is and isn't verified
+
+| | |
+|---|---|
+| **Against Google's receiver** (Android 17 emulator, Play services 26.45) | Scan and send from the real app, including decoding the code from its screen; one and several files; folders; Unicode names; accept and decline with matching PINs; cancel from either side; 500 MB byte-identical with the sender at 21 MB of memory |
+| **In `tests/QuickShareTests.swift`** | Every message byte for byte against Google's `.proto` files; key exchange and encryption against separately computed vectors and OpenSSL; a recorded real advert; transfers to a simulated phone with every failure above; 1 GB (`VEYLIT_BIG_GB=5` for more) |
+| **On a physical phone** | A Samsung Galaxy S22 Ultra over Wi-Fi: one 0.9 MB audio file, confirmed by the phone |
+| **Not tested** | Other phones, older Android versions, large files and speed over real Wi-Fi, AirDrop to Android. The emulator can't join the Mac's network, so its advert and connection were relayed. |
+
+### Trying it on a phone
+
+1. Scan the code: files arrive without a prompt, with the same SHA-256.
+2. Open Quick Share › Receive: the phone appears by name, and the PINs match. Try Accept, Decline and Cancel from both sides.
+3. Send a folder, `日本語.txt`, a 1 GB file, and an empty file (Veylit should refuse it).
+4. Turn off the phone's Wi-Fi halfway: the island reports it within about 35 seconds.
+5. Try it on guest Wi-Fi: the phone never appears, and Help names the cause.
+
+For development without a phone:
+
+```sh
+# build tests/QuickShareTests.swift (see scripts/test.sh), then:
+./QuickShareTests --receive ~/Downloads/inbox 5601      # add --silent or --decline
+open "veylit://debug/drop?phoneport=5601&name=Test%20Phone&paths=/path/file"
 ```

@@ -46,7 +46,11 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Veylit shows your AirPods and other Bluetooth devices when they connect, and finds nearby PCs to send files to with Drop.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Veylit Drop finds PCs on your network and sends files straight to them. Nothing goes through the internet.</string>
+	<string>Veylit Drop finds PCs and phones on your network and sends files straight to them. Nothing goes through the internet.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_FC9F5ED42C8A._tcp</string>
+	</array>
 	<key>NSServices</key>
 	<array>
 		<dict>

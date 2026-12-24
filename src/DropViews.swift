@@ -10,6 +10,7 @@ extension DropModel {
     var cardHeight: CGFloat {
         if guide != nil { return 194 }
         if link != nil { return 112 }
+        if phoneInvite != nil { return 124 }
         let rows = min(transfers.count, 2)
         let picker = !staged.isEmpty || transfers.isEmpty
         var h = CGFloat(rows) * 50
@@ -32,6 +33,8 @@ struct DropCard: View {
                 DropGuide(trouble: trouble).transition(.materialize)
             } else if let link = m.link {
                 LinkPanel(link: link).transition(.materialize)
+            } else if let invite = m.phoneInvite {
+                PhonePanel(invite: invite).transition(.materialize)
             } else {
                 ForEach(m.transfers.prefix(2)) { t in
                     TransferRow(t: t).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
@@ -61,7 +64,7 @@ private struct StagedRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.staged.count == 1 ? m.staged[0].lastPathComponent : "\(m.staged.count) items")
                     .font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                Text(DropFormat.bytes(m.stagedBytes) + (m.staged.contains { $0.hasDirectoryPath } ? " · folders go as .zip" : ""))
+                Text(DropFormat.bytes(m.stagedBytes) + (m.staged.contains { $0.hasDirectoryPath } ? " · folders go to PCs as .zip" : ""))
                     .font(.system(size: 11)).foregroundStyle(Ink.tertiary).monospacedDigit()
             }
             Spacer(minLength: 8)
@@ -80,24 +83,25 @@ private struct DevicePicker: View {
         let m = DropModel.shared
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(armed ? "Send to" : "Drop files here to send them to a PC")
+                Text(armed ? "Send to" : "Drop files here to send them to a PC or phone")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(armed ? Ink.secondary : Ink.primary)
                 Spacer(minLength: 4)
                 Button { m.showGuide(.setup) } label: { Image(systemName: "questionmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.secondary) }
-                    .buttonStyle(IconButtonStyle(size: 22)).help("How to set up the PC").accessibilityLabel("How to set up the PC")
+                    .buttonStyle(IconButtonStyle(size: 22)).help("How to set up the other device").accessibilityLabel("How to set up the other device")
                 if m.discovering {
                     ProgressView().controlSize(.mini).scaleEffect(0.8).frame(width: 14, height: 14)
                 } else {
                     Button { m.beginDiscovery(); DispatchQueue.main.asyncAfter(deadline: .now() + 20) { m.endDiscovery() } } label: {
                         Image(systemName: "arrow.clockwise").font(.system(size: 9.5, weight: .bold))
-                    }.buttonStyle(IconButtonStyle(size: 20)).help("Look for PCs")
+                    }.buttonStyle(IconButtonStyle(size: 20)).help("Look for devices")
                 }
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
                     if m.linkIsBest { LinkTile(armed: armed, best: true) }
                     ForEach(m.devices) { d in DeviceTile(device: d, armed: armed).transition(.scale(scale: 0.6).combined(with: .opacity)) }
-                    ForEach(m.absentRemembered.prefix(m.devices.isEmpty ? 2 : 1)) { r in GhostTile(device: r) }
+                    ForEach(m.absentRemembered.prefix(m.devices.isEmpty ? 2 : 1)) { r in GhostTile(device: r, armed: armed) }
+                    PhoneTile(armed: armed)
                     if P.dropLink && !m.linkIsBest { LinkTile(armed: armed) }
                     if m.devices.isEmpty { SearchHint().padding(.leading, 4) }
                 }
@@ -114,8 +118,8 @@ private struct SearchHint: View {
     var body: some View {
         let m = DropModel.shared
         VStack(alignment: .leading, spacing: 3) {
-            Text(m.searchingLong ? "No PCs found yet" : "Looking for PCs…").font(.system(size: 12, weight: .semibold))
-            Text(m.bluetoothNote ?? (m.searchingLong ? "Usually the PC's Wi-Fi is set to Public, or Nearby sharing is off." : "Works with Windows 10 and 11. The PC needs two settings first."))
+            Text(m.searchingLong ? "Nothing found yet" : "Looking for devices…").font(.system(size: 12, weight: .semibold))
+            Text(m.networkNote ?? m.bluetoothNote ?? (m.searchingLong ? "For a phone, choose Android phone. A PC's Wi-Fi is usually set to Public." : "Windows PCs need two settings first. Android phones just scan a code."))
                 .font(.system(size: 11)).foregroundStyle(Ink.tertiary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Button("Show Me How") { m.showGuide(m.searchingLong ? .notFound : .setup) }.buttonStyle(ChipButtonStyle())
@@ -144,12 +148,12 @@ private struct DeviceTile: View {
                         .background(Circle().fill(busy ? Ink.drop.opacity(0.28) : Ink.fill))
                     if let method {
                         Image(systemName: method.symbol).font(.system(size: 7.5, weight: .bold)).foregroundStyle(.black)
-                            .frame(width: 16, height: 16).background(Circle().fill(method == .wifi ? Ink.drop : Color.white.opacity(0.85)))
+                            .frame(width: 16, height: 16).background(Circle().fill(method.fast ? Ink.drop : Color.white.opacity(0.85)))
                             .offset(x: 3, y: 2)
                     }
                 }
                 Text(device.name).font(.system(size: 11, weight: .medium)).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.85).frame(height: 14)
-                Text(method?.short ?? "Unavailable").font(.system(size: 10)).foregroundStyle(method == .wifi ? Ink.drop : Ink.tertiary).lineLimit(1)
+                Text(method?.short ?? "Unavailable").font(.system(size: 10)).foregroundStyle(method?.fast == true ? Ink.drop : Ink.tertiary).lineLimit(1)
             }
             .frame(width: 92, height: 80, alignment: .top)
             .opacity(armed && method != nil ? 1 : 0.7)
@@ -162,30 +166,57 @@ private struct DeviceTile: View {
             ForEach(device.methods) { mtd in
                 Button("Send via \(mtd.title)") { m.send(to: device, method: mtd) }.disabled(!armed)
             }
-            if m.isRemembered(device) { Divider(); Button("Forget This PC") { m.forget(device.id) } }
+            if m.isRemembered(device) { Divider(); Button(device.isPhone ? "Forget This Phone" : "Forget This PC") { m.forget(device.memoryKey) } }
         }
         .accessibilityLabel("Send to \(device.name), \(device.kind), \(method?.title ?? "unavailable")")
     }
 }
 
-/// A PC sent to before that isn't around right now.
+/// A device sent to before that isn't around right now. A phone never is until
+/// it scans, so its tile goes straight to the code.
 private struct GhostTile: View {
     let device: RememberedDevice
+    var armed: Bool
+    private var scans: Bool { device.isPhone && armed }
     var body: some View {
-        Button { DropModel.shared.showGuide(.notFound) } label: { tile }
+        Button {
+            let m = DropModel.shared
+            if scans { m.invitePhone() } else { m.showGuide(.notFound, phone: device.isPhone) }
+        } label: { tile }
             .buttonStyle(HoverLiftStyle())
-            .help("\(device.name) isn't nearby. Click for what to check.")
-            .accessibilityLabel("\(device.name), not nearby. Shows what to check.")
+            .help(scans ? "Show a code for \(device.name) to scan." : "\(device.name) isn't nearby. Click for what to check.")
+            .accessibilityLabel(scans ? "\(device.name). Shows a code to scan." : "\(device.name), not nearby. Shows what to check.")
     }
     private var tile: some View {
         VStack(spacing: 4) {
-            Image(systemName: device.cdpType.map { DropDeviceInfo.describe(type: $0).symbol } ?? "desktopcomputer").font(.system(size: 19, weight: .medium))
+            Image(systemName: device.symbol).font(.system(size: 19, weight: .medium))
                 .foregroundStyle(Ink.tertiary).frame(width: 44, height: 44)
                 .background(Circle().strokeBorder(Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
             Text(device.name).font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.tertiary).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.85).frame(height: 14)
-            Text("Not nearby").font(.system(size: 10)).foregroundStyle(Ink.tertiary)
+            Text(scans ? "Scan to send" : "Not nearby").font(.system(size: 10)).foregroundStyle(Ink.tertiary)
         }
         .frame(width: 92, height: 80, alignment: .top)
+    }
+}
+
+/// Shows the code a phone scans to receive the files.
+private struct PhoneTile: View {
+    var armed: Bool
+    var body: some View {
+        Button { DropModel.shared.invitePhone() } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "smartphone").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44)
+                    .background(Circle().fill(Ink.fill))
+                Text("Android phone").font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.85).frame(height: 14)
+                Text("Scan to send").font(.system(size: 10)).foregroundStyle(Ink.tertiary)
+            }
+            .frame(width: 92, height: 80, alignment: .top)
+            .opacity(armed ? 1 : 0.7)
+        }
+        .buttonStyle(HoverLiftStyle())
+        .disabled(!armed)
+        .help("Show a code to scan with the phone's camera. Uses Android's own Quick Share, nothing to install.")
+        .accessibilityLabel("Send to an Android phone. Shows a code to scan.")
     }
 }
 
@@ -205,7 +236,7 @@ private struct LinkTile: View {
         }
         .buttonStyle(HoverLiftStyle())
         .disabled(!armed)
-        .help(best ? "Usually the quickest way for big files. Open the link in any browser on the PC, on the same network." : "Make a download link for a PC on this network. Works in any browser, nothing to install.")
+        .help(best ? "Usually the quickest way for big files. Open the link in any browser on the other device, on the same network." : "Make a download link for a device on this network. Works in any browser, nothing to install.")
     }
 }
 
@@ -228,7 +259,7 @@ private struct TransferRow: View {
                     Text(t.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
                     Label(t.method.short, systemImage: t.method.symbol).labelStyle(.titleAndIcon)
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(t.method == .wifi ? Ink.drop : Ink.secondary)
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(t.method.fast ? Ink.drop : Ink.secondary)
                         .padding(.horizontal, 6).frame(height: 16).background(Capsule().fill(Ink.fill))
                 }
                 Text(detail).font(.system(size: 11)).foregroundStyle(detailInk).lineLimit(1).monospacedDigit()
@@ -270,6 +301,7 @@ private struct TransferRow: View {
         case .preparing: return "Preparing…"
         case .connecting: return t.note?.hasSuffix("…") == true ? t.note! : "Connecting to \(name)…"
         case .waiting where t.method == .bluetoothPush: return "On the PC: Bluetooth icon › Receive a File"
+        case .waiting where t.device.isPhone && t.pin != nil: return "Accept on \(name) · PIN \(t.pin!)"
         case .waiting where t.waitingLong: return "No answer yet. Check \(name)'s notifications"
         case .waiting: return "Waiting for \(name) to accept…"
         case .sending:
@@ -282,7 +314,7 @@ private struct TransferRow: View {
             return "Sent to \(name) · \(DropFormat.bytes(t.totalBytes)) in \(DropFormat.duration(secs))"
         case .declined: return "\(name) declined"
         case .cancelled: return "Cancelled"
-        case .failed(let m): return t.trouble?.summary ?? m
+        case .failed(let m): return t.trouble?.summary(on: t.device.isPhone ? .android : .windows11) ?? m
         }
     }
     private var detailInk: Color {
@@ -318,7 +350,46 @@ private struct TransferRow: View {
     }
 
     private func helpChip(_ title: String, _ trouble: DropTrouble) -> some View {
-        Button(title) { DropModel.shared.showGuide(trouble) }.buttonStyle(ChipButtonStyle()).fixedSize()
+        Button(title) { DropModel.shared.showGuide(trouble, phone: t.device.isPhone) }.buttonStyle(ChipButtonStyle()).fixedSize()
+    }
+}
+
+// MARK: - Phone
+
+/// The code for a phone to scan. The files go over as soon as it does.
+private struct PhonePanel: View {
+    let invite: DropPhoneInvite
+    var body: some View {
+        let m = DropModel.shared
+        HStack(spacing: Space.l) {
+            Group {
+                if let qr = invite.qr { Image(nsImage: qr).interpolation(.none).resizable() }
+                else { Image(systemName: "qrcode").font(.system(size: 40)) }
+            }
+            .frame(width: 104, height: 104)
+            .padding(5)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white))
+            .accessibilityLabel("QR code for the phone")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Scan with the phone's camera").font(.system(size: 14, weight: .semibold))
+                Text(m.networkNote ?? "Tap the link it shows. Both need the same Wi-Fi.").font(.system(size: 11)).foregroundStyle(Ink.secondary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini).scaleEffect(0.8).frame(width: 12, height: 12)
+                    Text("\(m.staged.count == 1 ? m.staged[0].lastPathComponent : "\(m.staged.count) items") · \(DropFormat.bytes(m.stagedBytes))")
+                        .font(.system(size: 11)).foregroundStyle(Ink.tertiary).lineLimit(1).truncationMode(.middle).monospacedDigit()
+                }
+                HStack(spacing: 6) {
+                    Button("AirDrop") { let files = m.staged; m.closeInvite(); Activities.shared.airDrop(files) }.buttonStyle(ChipButtonStyle())
+                        .help("Some newer Android phones can receive AirDrop. Set the phone to Everyone for 10 minutes first.")
+                    Button("Help") { m.closeInvite(); m.showGuide(.notFound, phone: true) }.buttonStyle(ChipButtonStyle())
+                    Button("Cancel") { m.closeInvite() }.buttonStyle(ChipButtonStyle())
+                }
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxHeight: .infinity)
     }
 }
 
@@ -338,7 +409,7 @@ private struct LinkPanel: View {
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white))
             .accessibilityLabel("QR code for the download link")
             VStack(alignment: .leading, spacing: 5) {
-                Text("Open this on the PC").font(.system(size: 14, weight: .semibold))
+                Text("Open this on the other device").font(.system(size: 14, weight: .semibold))
                 Text(link.url.absoluteString).font(.system(size: 11, design: .monospaced)).foregroundStyle(Ink.secondary)
                     .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                 TimelineView(.periodic(from: .now, by: 15)) { ctx in
@@ -374,7 +445,7 @@ struct DragTargets: View {
         let zone = IslandModel.shared.dragZone
         HStack(spacing: 10) {
             target(.shelf, symbol: "tray.and.arrow.down.fill", title: "Shelf", detail: "Keep it handy", active: zone == .shelf)
-            target(.drop, symbol: "paperplane.fill", title: "Drop", detail: "Send to a PC nearby", active: zone == .drop)
+            target(.drop, symbol: "paperplane.fill", title: "Drop", detail: "Send to a PC or phone", active: zone == .drop)
         }
         .animation(Motion.pick(Motion.snappy), value: zone)
     }
@@ -518,16 +589,16 @@ struct DropPane: View {
     var body: some View {
         let m = DropModel.shared
         Form {
-            Section { PaneHeader(pane: .drop, detail: "Send files to Windows PCs with their built-in Nearby sharing. Nothing to install on the PC: Windows shows its own Accept button.") }
+            Section { PaneHeader(pane: .drop, detail: "Send files to Windows PCs and Android phones with the sharing they already have: Nearby sharing and Quick Share. Nothing to install on the other device.") }
             Section {
                 Toggle("Veylit Drop", isOn: $enabled)
-                Toggle("Look for PCs automatically", isOn: $autoDiscover).disabled(!enabled)
+                Toggle("Look for devices automatically", isOn: $autoDiscover).disabled(!enabled)
                 Picker("Connect using", selection: $preference) {
                     ForEach(DropPreference.allCases) { Text($0.title).tag($0.rawValue) }
                 }.disabled(!enabled)
                 Toggle("Show when a send finishes", isOn: $notify).disabled(!enabled)
             } footer: {
-                Text("Veylit looks only while the Drop tab is open or files are being dragged. Automatic uses your network first and Bluetooth only when the PC can't be reached over it.")
+                Text("Veylit looks only while the Drop tab is open or files are being dragged. Automatic uses your network first and Bluetooth only when a PC can't be reached over it. Android phones always use your network.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             DropSetupSection()
@@ -555,7 +626,7 @@ struct DropPane: View {
                 }.disabled(!enabled || !linkOn)
             }
             Section {
-                if m.remembered.isEmpty { Text("PCs you send to appear here.").foregroundStyle(.secondary) }
+                if m.remembered.isEmpty { Text("Devices you send to appear here.").foregroundStyle(.secondary) }
                 ForEach(m.remembered) { r in
                     LabeledContent {
                         HStack(spacing: 10) {
@@ -566,14 +637,14 @@ struct DropPane: View {
                         Label {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(r.name)
-                                Text([r.cdpType.map { DropDeviceInfo.describe(type: $0).label }, r.lastMethod.title, r.fingerprint.map { "ID \($0.prefix(11))" }].compactMap { $0 }.joined(separator: " · "))
+                                Text([r.kind, r.lastMethod.title, r.fingerprint.map { "ID \($0.prefix(11))" }].compactMap { $0 }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
-                        } icon: { Image(systemName: r.cdpType.map { DropDeviceInfo.describe(type: $0).symbol } ?? "desktopcomputer") }
+                        } icon: { Image(systemName: r.symbol) }
                     }
                 }
-                if !m.remembered.isEmpty { Button("Forget All PCs…", role: .destructive) { m.forgetAll() } }
-            } header: { Text("Remembered PCs") }
+                if !m.remembered.isEmpty { Button("Forget All Devices…", role: .destructive) { m.forgetAll() } }
+            } header: { Text("Remembered devices") }
             Section {
                 Toggle("Keep transfer history", isOn: $keepHistory)
                 if m.history.isEmpty { Text("Nothing sent yet.").foregroundStyle(.secondary) }
@@ -592,8 +663,9 @@ struct DropPane: View {
             } header: { Text("History") }
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Nearby sharing is end-to-end encrypted (ECDH P-256, AES-128, HMAC-SHA256). Files go straight to the PC; nothing is uploaded anywhere.", systemImage: "lock.fill")
+                    Label("Nearby sharing and Quick Share are end-to-end encrypted. Files go straight to the other device; nothing is uploaded anywhere.", systemImage: "lock.fill")
                     Label("Veylit makes a fresh device certificate each launch, so PCs can't track this Mac. It remembers each PC's ID to notice if it changes.", systemImage: "person.badge.shield.checkmark")
+                    Label("Each code for a phone works for one send. When a phone asks before accepting, check that its PIN matches the one here.", systemImage: "qrcode")
                     Label("Download links work only on your network, expire on their own and serve just the files you chose. They aren't encrypted on the network.", systemImage: "link")
                     Label("No analytics. History stays on this Mac.", systemImage: "hand.raised.fill")
                 }

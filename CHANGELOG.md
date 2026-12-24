@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+**New**
+- **Drop sends to Android phones** using Android's built-in **Quick Share**, with nothing to install.
+  Choose *Android phone*, scan the code with the phone's camera, and the files go over by themselves.
+  A phone on its Quick Share › Receive screen also shows up by name; it asks first, and both screens
+  show the same PIN.
+- Folders arrive on Android as real folders. PCs still get a .zip.
+- "Sent" appears only once the phone confirms it has everything.
+- Help and settings cover Android next to Windows 11 and 10.
+
 ## 2.4.0
 
 **New**

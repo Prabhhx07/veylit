@@ -51,7 +51,7 @@ private struct TourStep {
         TourStep(symbol: "square.and.pencil", title: "A note, anywhere", detail: "⌃⌥N floats a note over whatever you're doing. Type, or paste a picture. The pencil in the island opens it too, and it can save to your Notes app.", action: "Open a Note") {
             NoteWindow.shared.show()
         },
-        TourStep(symbol: "paperplane.fill", title: "Send to a Windows PC", detail: "Drag a file onto the notch and pick the PC. Nothing to install on the other side.", action: "Show Drop") {
+        TourStep(symbol: "paperplane.fill", title: "Send to a PC or Android phone", detail: "Drag a file onto the notch and pick the PC, or scan the code with the phone. Nothing to install on the other side.", action: "Show Drop") {
             IslandController.shared?.open(.drop)
         },
         TourStep(symbol: "light.max", title: "Light that reacts", detail: "Plug in, or wake your Mac, and the screen answers. Pick a style in Settings, under Island.", action: "Play It") {

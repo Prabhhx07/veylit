@@ -8,12 +8,14 @@
 #   tests/DropTests.swift        Veylit Drop: wire formats, crypto (checked
 #                                against OpenSSL), end-to-end transfers to a
 #                                simulated Windows receiver, link server, OBEX
+#   tests/QuickShareTests.swift  Drop to Android: messages checked against Google's
+#                                protobuf definitions, transfers to a simulated phone
 set -eu
 cd "$(dirname "$0")/.."
 TEST_DIR=$(mktemp -d /tmp/veylit-tests.XXXXXX)
 trap 'rm -rf "$TEST_DIR"' EXIT
 SOURCES=($(ls src/*.swift | grep -v '/main.swift$'))
-for t in ActivitiesTests DropTests StatsTests LightTests RecentTests NotesTests; do
+for t in ActivitiesTests DropTests StatsTests LightTests RecentTests NotesTests QuickShareTests; do
   mkdir -p "$TEST_DIR/$t"
   cp "tests/$t.swift" "$TEST_DIR/$t/main.swift"
   echo "==> $t"
