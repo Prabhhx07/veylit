@@ -119,7 +119,8 @@ func runTests() {
 
 MainActor.assumeIsolated { runTests() }
 
-let fixture = FileManager.default.temporaryDirectory.appendingPathComponent("veylit-shelf-test-" + UUID().uuidString + ".txt")
+// Somewhere that isn't temporary, or the Shelf would rightly make its own copy.
+let fixture = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches").appendingPathComponent("veylit-shelf-test-" + UUID().uuidString + ".txt")
 try "Shelf regression fixture".write(to: fixture, atomically: true, encoding: .utf8)
 Task { @MainActor in
     let model = Activities.shared

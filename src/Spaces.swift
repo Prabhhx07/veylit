@@ -10,7 +10,7 @@ import AppKit
 import Observation
 import SwiftUI
 
-extension P { static var spaces: Bool { bool("spacesTab", true) } }
+extension P { static var spaces: Bool { bool("spacesTab", false) } }
 
 // MARK: - Reading desktops
 

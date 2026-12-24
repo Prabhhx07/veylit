@@ -76,7 +76,7 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
             LiveCenter.shared.post(title: "Focus session complete", detail: "Nice work. Take a breath.", kind: "focus")
             if !privacy { NSSound(named: "Glass")?.play() }
         }
-        if !files.isEmpty && Date().timeIntervalSince(shelfTouched) > 3600 && P.bool("clearShelf", true) { files.removeAll() }
+        if !files.isEmpty && Date().timeIntervalSince(shelfTouched) > 3600 && P.bool("clearShelf", true) { clearShelf() }
     }
 
     func updateAssertion() {
@@ -89,26 +89,42 @@ final class Activities: NSObject, QLPreviewPanelDataSource {
 
     // MARK: shelf
 
-    func accept(_ providers: [NSItemProvider]) -> Bool {
+    /// Files dropped on the Shelf. `pasteboard` is the drag itself, read first while it's still there.
+    func accept(_ providers: [NSItemProvider], pasteboard: NSPasteboard? = nil) -> Bool {
         shelfTouched = Date()
-        for provider in providers {
-            provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { value, _ in
-                let url: URL?
-                if let data = value as? Data { url = URL(dataRepresentation: data, relativeTo: nil) }
-                else if let u = value as? URL { url = u } else { url = nil }
-                Task { @MainActor in
-                    guard let url, url.isFileURL, FileManager.default.fileExists(atPath: url.path) else { return }
-                    let shelf = Activities.shared
-                    if !shelf.files.contains(url) && shelf.files.count < 30 {
-                        withAnimation(Motion.pick(Motion.morph)) { shelf.files.append(url) }
-                    }
+        shelfMessage = ""
+        DroppedFiles.read(providers, pasteboard: pasteboard, for: .shelf) { urls, lost in
+            let shelf = Activities.shared
+            var full = false
+            withAnimation(Motion.pick(Motion.morph)) {
+                for url in urls where !shelf.files.contains(url) {
+                    if shelf.files.count < 30 { shelf.files.append(url) } else { full = true; DroppedFiles.letGo(url) }
                 }
             }
+            if full { shelf.shelfMessage = "The Shelf holds 30 files. Clear a few first." }
+            else if lost > 0 { shelf.shelfMessage = lost == 1 ? "That one couldn't be read. Try dragging the saved file." : "\(lost) of those couldn't be read." }
         }
         return !providers.isEmpty
     }
 
-    func remove(_ url: URL) { withAnimation(Motion.pick(Motion.morph)) { files.removeAll { $0 == url } } }
+    func remove(_ url: URL) { withAnimation(Motion.pick(Motion.morph)) { files.removeAll { $0 == url } }; letGo([url]) }
+
+    func clearShelf() {
+        let old = files
+        withAnimation(Motion.pick(Motion.morph)) { files.removeAll() }
+        shelfMessage = ""
+        letGo(old)
+    }
+
+    /// Copies Veylit made go to the Trash, unless Drop is still using them.
+    private func letGo(_ urls: [URL]) { for u in urls where !DropModel.shared.staged.contains(u) { DroppedFiles.letGo(u) } }
+
+    /// Pictures Veylit is holding come back after a restart: there may be no other copy.
+    func restoreShelf() {
+        for u in DroppedFiles.waiting(.shelf) where !files.contains(u) && files.count < 30 { files.append(u) }
+        DroppedFiles.waiting(.drop).forEach(DroppedFiles.letGo)
+        shelfTouched = Date()
+    }
 
     func airDrop(_ urls: [URL]) {
         guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: urls) else {

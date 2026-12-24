@@ -75,8 +75,12 @@ extension P {
     /// The test copy shows how fast the PC asks for data, and can try sending ahead.
     static let testCopy = Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
     /// Where Veylit keeps its own files. A test copy gets a folder of its own, so it never touches real notes or clipboard history.
+    /// Test copies and test programs keep to a folder of their own.
+    private static let realApp = Bundle.main.bundleIdentifier == "app.veylit.mac"
+    nonisolated(unsafe) static var supportRoot: URL?   // set by tests
     static func support(_ name: String) -> URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("\(testCopy ? "Veylit Test" : "Veylit")/\(name)", isDirectory: true)
+        if let supportRoot { return supportRoot.appendingPathComponent(name, isDirectory: true) }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("\(realApp ? "Veylit" : "Veylit Test")/\(name)", isDirectory: true)
     }
     static var dropSendAhead: Bool { testCopy && bool("dropSendAhead", false) }
     static var dropLinkMinutes: Double { double("dropLinkMinutes", 15) }

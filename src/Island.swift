@@ -164,14 +164,14 @@ final class IslandController {
     func overNotch(_ p: CGPoint) -> Bool {
         guard !locked, !fullscreen else { return false }
         let half = model.geometry.baseWidth / 2 + 24
-        return abs(p.x - centerX) <= half && p.y >= screen.frame.maxY - model.geometry.barHeight - 4 && p.y <= screen.frame.maxY + 1
+        return abs(p.x - centerX) <= half && p.y >= screen.frame.maxY - model.geometry.barHeight - 4 && p.y <= screen.frame.maxY
     }
 
     /// The desktop under the pointer in the Spaces tab. macOS sends no hover while a window is being
     /// dragged, so this goes by where the grid is drawn.
     func desktopTile(at p: CGPoint) -> Desktop? {
         guard model.mode == .expanded, model.tab == .spaces else { return nil }
-        let pill = pillRect, inset = Space.card + model.flare
+        let pill = pillRect, inset = model.cardInset + model.flare
         let local = CGPoint(x: p.x - pill.minX - inset, y: pill.maxY - p.y - model.expandedTop - Space.cardTop)
         let desktops = SpacesModel.shared.desktops
         return SpaceMap.slot(at: local, width: pill.width - inset * 2, count: desktops.count, tile: SpacesModel.tile, gap: Space.s).map { desktops[$0] }
@@ -187,6 +187,13 @@ final class IslandController {
 
     // MARK: pointer
 
+    /// Near enough to the island to count, right up to the top edge of its screen (so a fling to the top
+    /// always finds it, and so does the gap above a floating one). Never past the edge: with another
+    /// screen above, those points are the bottom of that screen.
+    nonisolated static func isInside(_ p: CGPoint, pill: CGRect, screenTop: CGFloat) -> Bool {
+        p.x >= pill.minX - 4 && p.x <= pill.maxX + 4 && p.y >= pill.minY - 4 && p.y <= screenTop
+    }
+
     private func installMonitors() {
         let moved: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
         if let m = NSEvent.addGlobalMonitorForEvents(matching: moved, handler: { _ in MainActor.assumeIsolated { IslandController.shared?.pointerMoved() } }) { monitors.append(m) }
@@ -198,11 +205,7 @@ final class IslandController {
         LivingLight.shared.failsafe()
         guard !locked else { return }
         let p = NSEvent.mouseLocation
-        var rect = pillRect.insetBy(dx: -4, dy: -4)
-        rect.size.height += model.topInset   // the gap above a floating island counts as inside
-        // The top pixel row counts as inside so a fling to the top edge always finds the island.
-        let atTopEdge = p.y >= screen.frame.maxY - 2 && abs(p.x - centerX) <= rect.width / 2
-        let nowInside = rect.contains(p) || atTopEdge
+        let nowInside = Self.isInside(p, pill: pillRect, screenTop: screen.frame.maxY)
         if fullscreen && !P.alwaysVisible {
             let reveal = nowInside || model.mode == .expanded || (screen.frame.contains(p) && p.y >= screen.frame.maxY - 2)
             setFullscreenHidden(!reveal)

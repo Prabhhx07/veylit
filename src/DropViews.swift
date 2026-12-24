@@ -471,7 +471,7 @@ struct DragTargets: View {
 struct IslandDropDelegate: DropDelegate {
     var width: CGFloat
 
-    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [UTType.fileURL]) }
+    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: DroppedFiles.types) }
 
     func dropEntered(info: DropInfo) {
         let model = IslandModel.shared
@@ -501,18 +501,15 @@ struct IslandDropDelegate: DropDelegate {
         let toDrop = P.drop && model.dragZone == .drop
         model.dropTargeted = false
         if P.drop { DropModel.shared.endDiscovery() }
-        let providers = info.itemProviders(for: [UTType.fileURL])
+        let providers = info.itemProviders(for: DroppedFiles.types), drag = NSPasteboard(name: .drag)
         if !toDrop {
-            let ok = Activities.shared.accept(providers)
+            let ok = Activities.shared.accept(providers, pasteboard: drag)
             IslandController.shared?.open(.shelf, pinned: false)
             return ok
         }
-        for provider in providers {
-            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { value, _ in
-                let url: URL? = (value as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) } ?? (value as? URL)
-                guard let url, url.isFileURL else { return }
-                Task { @MainActor in DropModel.shared.stage([url]) }
-            }
+        DroppedFiles.read(providers, pasteboard: drag, for: .drop) { urls, lost in
+            DropModel.shared.stage(urls)
+            if lost > 0 { DropModel.shared.lastError = "Something you dropped couldn't be read. Try dragging the saved file." }
         }
         IslandController.shared?.open(.drop, pinned: true)
         haptic(.levelChange)

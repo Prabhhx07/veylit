@@ -440,11 +440,18 @@ final class ClipboardController {
     }
 
     func show() {
+        guard !ClipboardModel.shared.visible else { return }
+        // Where to paste is settled before Touch ID asks, because asking takes the focus.
+        let app = NSWorkspace.shared.frontmostApplication, note = NoteWindow.shared.isKey
+        Unlock.shared.open(.clips) { self.present(from: app, note: note) }
+    }
+
+    private func present(from app: NSRunningApplication?, note: Bool) {
         let model = ClipboardModel.shared
         guard !model.visible else { return }
         Tips.used("clipboard")
-        previousApp = NSWorkspace.shared.frontmostApplication
-        intoNote = NoteWindow.shared.isKey
+        previousApp = app
+        intoNote = note
         model.pasteInto = intoNote ? "Note" : previousApp?.localizedName
         shownAt = Date()
         if panel == nil { makePanel() }

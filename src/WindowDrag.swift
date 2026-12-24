@@ -22,7 +22,17 @@ final class WindowDrag {
     private var lastCheck = 0.0
     private var holdWork: DispatchWorkItem?
 
-    func start() {
+    /// Listens only while the Spaces tab and window dragging are both on.
+    func sync() { P.spacesDrag ? start() : stop() }
+
+    private func stop() {
+        guard !monitors.isEmpty else { return }
+        up()
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
+    }
+
+    private func start() {
         guard monitors.isEmpty else { return }
         // These only hear about clicks in other apps, which is where the windows are.
         if let m = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown, handler: { _ in MainActor.assumeIsolated { WindowDrag.shared.down() } }) { monitors.append(m) }

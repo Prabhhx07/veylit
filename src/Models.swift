@@ -28,6 +28,7 @@ enum P {
     static var alwaysVisible: Bool { bool("alwaysVisible", false) }
     static var preferredDisplay: String { defaults.string(forKey: "preferredDisplay") ?? "automatic" }
     static var style: IslandStyle { IslandStyle(rawValue: defaults.string(forKey: "islandStyle") ?? "") ?? .notch }
+    static var compactIsland: Bool { bool("compactIsland", false) }
     static var bluetooth: Bool { bool("bluetoothCards", true) }
     static var clipboard: Bool { bool("clipboardHistory", true) }
     static var autoPrivacyShare: Bool { bool("autoPrivacyShare", true) }
@@ -128,10 +129,7 @@ enum Space {
     static let m: CGFloat = 12
     static let l: CGFloat = 16
     static let xl: CGFloat = 20
-    static let card: CGFloat = 20       // horizontal inset of expanded content
     static let cardTop: CGFloat = 10    // gap between the tab bar and the card
-    /// The Spaces tab makes the tab bar one icon longer.
-    static var expandedWidth: CGFloat { P.spaces ? 528 : 500 }
 }
 
 @MainActor @Observable
@@ -144,6 +142,12 @@ final class IslandModel {
     var hovering = false
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
+    /// The smaller size, for people who find the open island a lot.
+    var compact = P.compactIsland
+    /// Space either side of what's in the open island.
+    var cardInset: CGFloat { compact ? 14 : 20 }
+    /// The Spaces tab makes the tab bar one icon longer.
+    private var expandedWidth: CGFloat { (compact ? 432 : 500) + (P.spaces ? 28 : 0) }
     var hud: HUDKind?
     var hudValue: Double = 0
     var hudCharging = false
@@ -202,7 +206,7 @@ final class IslandModel {
         if dropTargeted && P.drop { return 104 }
         if Activities.shared.privacy && [.today, .recent, .spaces].contains(tab) { return 92 }
         switch tab {
-        case .media: return MediaModel.shared.active ? 138 : 72
+        case .media: return MediaModel.shared.active ? (compact ? 116 : 138) : 72
         case .today: return TodayLayout.height
         case .focus: return Activities.shared.hasTimer ? 104 : 88
         case .spaces: return SpacesModel.shared.cardHeight
@@ -234,10 +238,10 @@ final class IslandModel {
             return CGSize(width: w + f * 2, height: h)
         case .peek:
             let top = style == .floating ? 0 : g.barHeight
-            return CGSize(width: max(g.baseWidth + 160, 372) + f * 2, height: top + 60)
+            return CGSize(width: (compact ? max(g.baseWidth + 120, 320) : max(g.baseWidth + 160, 372)) + f * 2, height: top + 60)
         case .expanded:
             let top = expandedTop
-            return CGSize(width: Space.expandedWidth + f * 2, height: top + Space.cardTop + expandedContentHeight + (Tips.shared.current == nil ? 0 : Tips.height) + Space.l + 2)
+            return CGSize(width: expandedWidth + f * 2, height: top + Space.cardTop + expandedContentHeight + (Tips.shared.current == nil ? 0 : Tips.height) + Space.l + 2)
         }
     }
 

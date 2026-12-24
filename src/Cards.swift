@@ -29,17 +29,17 @@ struct Well<Content: View>: View {
 
 struct MediaCard: View {
     var body: some View {
-        let media = MediaModel.shared
+        let media = MediaModel.shared, compact = IslandModel.shared.compact
         if !media.active {
             EmptyCard(symbol: "music.note", title: media.error ?? "Nothing playing",
                       detail: "Play something in Music, Spotify, Podcasts or your browser.",
                       actionTitle: media.error == nil ? nil : "Reconnect", action: { MediaEngine.shared.retry() })
         } else {
-            VStack(spacing: 12) {
+            VStack(spacing: compact ? 7 : 12) {
                 // Artwork, then title and artist held together as one unit.
                 HStack(alignment: .center, spacing: 14) {
                     Button { media.openApp() } label: {
-                        ArtworkView(image: media.artwork, appIcon: media.appIcon, size: 60, radius: 13, badge: !media.artworkIsIcon, glow: !media.artworkIsIcon)
+                        ArtworkView(image: media.artwork, appIcon: media.appIcon, size: compact ? 48 : 60, radius: compact ? 11 : 13, badge: !media.artworkIsIcon, glow: !media.artworkIsIcon)
                     }
                     .buttonStyle(HoverLiftStyle())
                     .help("Open \(media.appName)")
@@ -436,8 +436,8 @@ struct ShelfCard: View {
                 Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 22)).foregroundStyle(Ink.secondary)
                     .symbolEffect(.bounce, value: IslandModel.shared.dropTargeted)
                 Text("Drop files on the island").font(.system(size: 14, weight: .semibold))
-                Text("Keep them close while you work. The originals stay put.")
-                    .font(.system(size: 12)).foregroundStyle(Ink.secondary)
+                Text(a.shelfMessage.isEmpty ? "Keep them close while you work. The originals stay put." : a.shelfMessage)
+                    .font(.system(size: 12)).foregroundStyle(a.shelfMessage.isEmpty ? Ink.secondary : Ink.alarm)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -461,7 +461,7 @@ struct ShelfCard: View {
                         .font(.system(size: 11)).foregroundStyle(a.shelfMessage.isEmpty ? Ink.tertiary : Ink.alarm)
                     Spacer()
                     Button { a.airDrop(a.files) } label: { Label("AirDrop", systemImage: "airplayaudio") }.buttonStyle(ChipButtonStyle())
-                    Button("Clear") { withAnimation(Motion.morph) { a.files.removeAll() } }.buttonStyle(ChipButtonStyle())
+                    Button("Clear") { a.clearShelf() }.buttonStyle(ChipButtonStyle())
                 }
             }
         }

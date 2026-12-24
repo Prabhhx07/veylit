@@ -197,11 +197,12 @@ private struct IslandPane: View {
     @AppStorage("livingLightMoments") private var lightMoments = true
     @AppStorage("idleMeeting") private var meeting = true
     @AppStorage("tips") private var tips = true
-    @AppStorage("spacesTab") private var spaces = true
+    @AppStorage("spacesTab") private var spaces = false
     @AppStorage("spacesDrag") private var spacesDrag = true
     @AppStorage("spacesPictures") private var spacesPictures = false
     @AppStorage("wakeStyle") private var wakeStyle = WakeStyle.silk.rawValue
     @State private var style = P.style
+    @AppStorage("compactIsland") private var compact = false
     var body: some View {
         Form {
             Section("Style") {
@@ -216,6 +217,12 @@ private struct IslandPane: View {
                     }
                 }
                 .padding(.vertical, 6)
+                Picker("Size when open", selection: $compact) { Text("Regular").tag(false); Text("Compact").tag(true) }
+                    .pickerStyle(.segmented)
+                    .onChange(of: compact) { _, on in
+                        withAnimation(Motion.pick(Motion.morph)) { IslandModel.shared.compact = on }
+                        IslandController.shared?.open(IslandModel.shared.tab, pinned: false)
+                    }
             }
             Section("Behaviour") {
                 Toggle("Open when the pointer rests on it", isOn: $hover)
@@ -224,15 +231,16 @@ private struct IslandPane: View {
                 Toggle("Show the next meeting when it's within half an hour", isOn: $meeting)
                 Toggle("Show a tip now and then", isOn: $tips)
             }
-            Section("Spaces") {
+            Section("Desktops") {
                 Toggle("Show my desktops in the island", isOn: $spaces)
-                    .onChange(of: spaces) { _, on in if !on, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .media } }
+                    .onChange(of: spaces) { _, on in if !on, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .media }; WindowDrag.shared.sync() }
                 if spaces {
                     Toggle("Drag a window to the notch to take it to another desktop", isOn: $spacesDrag)
+                        .onChange(of: spacesDrag) { _, _ in WindowDrag.shared.sync() }
                     Toggle("Show a small picture of each desktop", isOn: $spacesPictures)
                         .onChange(of: spacesPictures) { _, on in if on, !SpacePictures.allowed { SpacePictures.ask() }; SpacesModel.shared.look() }
                     AccessibilityRow(reason: "Lets the Spaces tab change desktop.")
-                    Text("Pictures need Screen Recording. They stay in memory on this Mac, and show each desktop as you last saw it.")
+                    Text("While this is on, Veylit notices when you press and drag, so it can tell you're carrying a window to the notch. Off, it doesn't listen at all. Pictures need Screen Recording. They stay in memory on this Mac, and show each desktop as you last saw it.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -494,6 +502,13 @@ private struct PrivacyPane: View {
     var body: some View {
         Form {
             Section { PaneHeader(pane: .privacy, detail: "Privacy hides song titles, notes, meetings and alerts, and pauses clipboard history. Veylit can turn it on for you.") }
+            Section {
+                LockToggle(title: "Lock clipboard history", place: .clips)
+                LockToggle(title: "Lock notes", place: .notes)
+            } header: { Text("Touch ID") } footer: {
+                Text("Asks for Touch ID or your Mac's password before opening them. One yes lasts five minutes, or until your Mac locks. macOS does the check; Veylit never sees your fingerprint or password.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Turn Privacy on automatically when") {
                 Toggle("My screen is being shared or watched", isOn: $share)
                 Toggle("I'm presenting (display mirroring)", isOn: $mirror)
@@ -512,6 +527,15 @@ private struct PrivacyPane: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct LockToggle: View {
+    let title: String, place: Unlock.Place
+    @State private var on: Bool
+    init(title: String, place: Unlock.Place) { self.title = title; self.place = place; _on = State(initialValue: place.on) }
+    var body: some View {
+        Toggle(title, isOn: Binding(get: { on }, set: { want in Unlock.shared.set(place, on: want) { on = $0 } }))
     }
 }
 

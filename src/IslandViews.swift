@@ -45,7 +45,7 @@ struct IslandView: View {
         .padding(.top, model.topInset)
         .contentShape(shape)
         .onTapGesture { if mode != .expanded { IslandController.shared?.expand(pinned: true) } }
-        .onDrop(of: [UTType.fileURL], delegate: IslandDropDelegate(width: size.width))
+        .onDrop(of: DroppedFiles.types, delegate: IslandDropDelegate(width: size.width))
         .animation(anim, value: size)
         .animation(anim, value: mode)
         .animation(anim, value: model.topInset)
@@ -396,7 +396,7 @@ struct ExpandedContent: View {
             TipLine()
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Space.card + model.flare)
+        .padding(.horizontal, model.cardInset + model.flare)
         .foregroundStyle(Ink.primary)
     }
 
