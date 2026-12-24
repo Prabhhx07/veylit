@@ -119,7 +119,12 @@ struct CompactContent: View {
         let media = MediaModel.shared
         switch kind {
         case .media:
-            AppIconView(icon: media.appIcon, fallback: media.artwork, size: 17).transition(pop)
+            // The cover says what's playing; the app icon stands in when there's no real artwork.
+            if let art = media.artwork, !media.artworkIsIcon {
+                ArtworkView(image: art, size: 18, radius: 4.5, badge: false).transition(pop)
+            } else {
+                AppIconView(icon: media.appIcon, fallback: media.artwork, size: 17).transition(pop)
+            }
         case .hud:
             Image(systemName: hudSymbol, variableValue: IslandModel.shared.hud == .volume ? IslandModel.shared.hudValue : nil).font(.system(size: 12, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace)).frame(width: 20).transition(pop)
