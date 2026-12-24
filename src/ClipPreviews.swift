@@ -436,20 +436,34 @@ enum TextLook {
 
 struct ColourCard: View {
     let item: ClipItem
+    /// Above zero is towards white, below it towards black.
+    private static let steps: [CGFloat] = [0.6, 0.3, 0, -0.25, -0.5]
+
+    // Worked out step by step: as one expression some Swift versions give up on it.
+    private var base: NSColor { NSColor(item.tint).usingColorSpace(.sRGB) ?? NSColor.gray }
+    private static func byte(_ part: CGFloat) -> Int { Int((part * 255).rounded()) }
+    private static func shade(_ c: NSColor, _ step: CGFloat) -> Color {
+        let end: NSColor = step > 0 ? NSColor.white : NSColor.black
+        return Color(nsColor: c.blended(withFraction: abs(step), of: end) ?? c)
+    }
+
     var body: some View {
-        let c = NSColor(item.tint).usingColorSpace(.sRGB) ?? .gray
-        let r = Int((c.redComponent * 255).rounded()), g = Int((c.greenComponent * 255).rounded()), b = Int((c.blueComponent * 255).rounded())
+        let c: NSColor = base
+        let r: Int = Self.byte(c.redComponent)
+        let g: Int = Self.byte(c.greenComponent)
+        let b: Int = Self.byte(c.blueComponent)
+        let light: Double = 0.299 * Double(r) + 0.587 * Double(g) + 0.114 * Double(b)
+        let ink: Color = light > 150 ? Color.black : Color.white
         VStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(item.tint).frame(height: 120)
                 .overlay(alignment: .bottomLeading) {
                     Text(item.text).font(.system(size: 18, weight: .semibold, design: .monospaced)).textSelection(.enabled).padding(14)
-                        .foregroundStyle(0.299 * Double(r) + 0.587 * Double(g) + 0.114 * Double(b) > 150 ? Color.black : .white)
+                        .foregroundStyle(ink)
                 }
             // Lighter to darker, ready to eyeball.
             HStack(spacing: 6) {
-                ForEach([0.6, 0.3, 0, -0.25, -0.5], id: \.self) { t in
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color(nsColor: c.blended(withFraction: abs(t), of: t > 0 ? .white : .black) ?? c)).frame(height: 34)
+                ForEach(Self.steps, id: \.self) { step in
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Self.shade(c, step)).frame(height: 34)
                 }
             }
             .accessibilityHidden(true)
