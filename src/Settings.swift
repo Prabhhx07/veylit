@@ -198,6 +198,7 @@ private struct IslandPane: View {
     @AppStorage("idleMeeting") private var meeting = true
     @AppStorage("tips") private var tips = true
     @AppStorage("spacesTab") private var spaces = true
+    @AppStorage("spacesDrag") private var spacesDrag = true
     @AppStorage("wakeStyle") private var wakeStyle = WakeStyle.silk.rawValue
     @State private var style = P.style
     var body: some View {
@@ -225,7 +226,10 @@ private struct IslandPane: View {
             Section("Spaces") {
                 Toggle("Show my desktops in the island", isOn: $spaces)
                     .onChange(of: spaces) { _, on in if !on, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .media } }
-                if spaces { AccessibilityRow(reason: "Lets a click in the Spaces tab change desktop.") }
+                if spaces {
+                    Toggle("Drag a window to the notch to take it to another desktop", isOn: $spacesDrag)
+                    AccessibilityRow(reason: "Lets the Spaces tab change desktop.")
+                }
             }
             Section("Living light") {
                 Toggle("Let the screen react to your Mac", isOn: $light)

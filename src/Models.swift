@@ -222,6 +222,9 @@ final class IslandModel {
 
     var headerInBar: Bool { !geometry.hasNotch && style != .floating }
 
+    /// From the top of the open island to the bottom of its header.
+    var expandedTop: CGFloat { style == .floating ? 44 : (headerInBar ? max(geometry.barHeight, 36) : geometry.barHeight + 36) }
+
     var targetSize: CGSize {
         let g = geometry, f = flare
         switch displayMode {
@@ -233,7 +236,7 @@ final class IslandModel {
             let top = style == .floating ? 0 : g.barHeight
             return CGSize(width: max(g.baseWidth + 160, 372) + f * 2, height: top + 60)
         case .expanded:
-            let top: CGFloat = style == .floating ? 44 : (headerInBar ? max(g.barHeight, 36) : g.barHeight + 36)
+            let top = expandedTop
             return CGSize(width: Space.expandedWidth + f * 2, height: top + Space.cardTop + expandedContentHeight + (Tips.shared.current == nil ? 0 : Tips.height) + Space.l + 2)
         }
     }

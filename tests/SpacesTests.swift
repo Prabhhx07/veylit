@@ -27,6 +27,17 @@ print("Grid")
 check([1, 2, 3, 4].allSatisfy { SpaceMap.columns($0) == 2 }, "up to four make a square")
 check(SpaceMap.columns(5) == 3 && SpaceMap.columns(6) == 3 && SpaceMap.columns(7) == 4 && SpaceMap.columns(8) == 4, "more get wider, not taller")
 
+print("Carrying a window")
+func slot(_ x: CGFloat, _ y: CGFloat, _ n: Int = 4) -> Int? { SpaceMap.slot(at: CGPoint(x: x, y: y), width: 488, count: n, tile: 60, gap: 8) }
+check(slot(10, 10) == 0 && slot(480, 10) == 1 && slot(10, 100) == 2 && slot(480, 127) == 3, "finds the desktop under the pointer")
+check(slot(244, 10) == nil && slot(10, 64) == nil, "nothing between two of them")
+check(slot(-1, 10) == nil && slot(489, 10) == nil && slot(10, 129) == nil && slot(10, -20) == nil, "nothing outside")
+check(slot(480, 100, 3) == nil && slot(480, 100, 8) == 7 && slot(170, 100, 6) == 4, "not on an unused place, and right in wider grids")
+let o = CGPoint.zero
+check(SpaceMap.follows(window: o, to: CGPoint(x: 200, y: -80), pointer: o, to: CGPoint(x: 205, y: 120)), "a window that comes along is being dragged")
+check(!SpaceMap.follows(window: o, to: o, pointer: o, to: CGPoint(x: 0, y: 300)), "selecting text isn't")
+check(!SpaceMap.follows(window: o, to: CGPoint(x: 0, y: 40), pointer: o, to: CGPoint(x: 300, y: 0)), "nor is a window going its own way")
+
 print("Shortcuts")
 func entry(_ on: Bool, _ key: Int, _ flags: Int) -> [String: Any] { ["enabled": on, "value": ["type": "standard", "parameters": [65535, key, flags]] as [String: Any]] }
 check(SpaceMap.chord(1, in: nil) == nil && SpaceMap.chord(1, in: ["118": entry(false, 18, 262144)]) == nil, "off means off")

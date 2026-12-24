@@ -72,11 +72,13 @@ final class SpacesModel {
 
     struct App: Identifiable { let id: pid_t, name: String, icon: NSImage? }
     /// Something the person has to do before a click can change desktop.
-    enum Notice { case shortcuts, access, stuck }
+    enum Notice { case shortcuts, access, stuck, carrying }
 
     private(set) var desktops: [Desktop] = []
     private(set) var apps: [Int: [App]] = [:]
     private(set) var notice: Notice?
+    /// The desktop a dragged window is being held over.
+    var target: Int?
     @ObservationIgnored private var pids: [Int: [pid_t]] = [:]
     @ObservationIgnored private var scanning = false
 
@@ -158,6 +160,11 @@ final class SpacesModel {
         NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Mission Control.app"), configuration: NSWorkspace.OpenConfiguration())
     }
 
+    /// Explains what to do while a window is being dragged over the grid.
+    func dragging(_ on: Bool) {
+        if on { refresh(); show(.carrying) } else if notice == .carrying { show(nil) }
+    }
+
     func show(_ new: Notice?) {
         if notice != new { withAnimation(Motion.pick(Motion.morph)) { notice = new } }
     }
@@ -220,13 +227,14 @@ private struct DesktopTile: View {
     @State private var hover = false
     var body: some View {
         let apps = SpacesModel.shared.apps[desktop.id] ?? []
+        let target = SpacesModel.shared.target == desktop.id
         let shown = apps.count > room ? room - 1 : apps.count
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Button { SpacesModel.shared.go(to: desktop) } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
                     Text("Desktop \(desktop.number)").font(.system(size: 11, weight: .semibold)).lineLimit(1)
-                        .foregroundStyle(desktop.current || hover ? Ink.primary : Ink.secondary)
+                        .foregroundStyle(desktop.current || hover || target ? Ink.primary : Ink.secondary)
                     Spacer(minLength: 0)
                     if desktop.current { Circle().fill(Ink.focus).frame(width: 6, height: 6) }
                 }
@@ -243,12 +251,17 @@ private struct DesktopTile: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: SpacesModel.tile)
             .background(shape.fill(desktop.current ? Ink.selected : (hover ? Ink.fillHover : Ink.fill)))
-            .overlay { if desktop.current { shape.strokeBorder(Ink.quaternary, lineWidth: 1) } }
+            .overlay {
+                if target { shape.strokeBorder(Ink.focus, lineWidth: 2) }
+                else if desktop.current { shape.strokeBorder(Ink.quaternary, lineWidth: 1) }
+            }
+            .scaleEffect(target ? 1.03 : 1)
             .contentShape(shape)
         }
         .buttonStyle(PressScaleStyle())
         .onHover { hover = $0 }
         .animation(.easeOut(duration: 0.14), value: hover)
+        .animation(Motion.snappy, value: target)
         .accessibilityLabel((["Desktop \(desktop.number)"] + apps.map(\.name)).joined(separator: ", "))
         .accessibilityAddTraits(desktop.current ? .isSelected : [])
     }
@@ -283,6 +296,8 @@ private struct NoticeLine: View {
             case .access:
                 line("Needs Accessibility to change desktop")
                 Button("Allow…") { m.askForAccess() }.buttonStyle(ChipButtonStyle())
+            case .carrying:
+                line("Hold over a desktop to take the window there, then let go")
             case .stuck:
                 line("macOS didn't switch. Logging out and back in once usually fixes it.")
             }

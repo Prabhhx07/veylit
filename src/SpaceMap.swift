@@ -38,6 +38,23 @@ enum SpaceMap {
     /// Always two rows, so four desktops make a square: 1 2 over 3 4.
     static func columns(_ count: Int) -> Int { max(2, (min(count, limit) + 1) / 2) }
 
+    /// Which place in the grid a point is over, measured from the grid's top left corner. nil between tiles.
+    static func slot(at p: CGPoint, width: CGFloat, count: Int, tile: CGFloat, gap: CGFloat) -> Int? {
+        let columns = CGFloat(columns(count))
+        let step = (width + gap) / columns
+        guard p.x >= 0, p.x < width, p.y >= 0, p.y < tile * 2 + gap else { return nil }
+        let column = (p.x / step).rounded(.down), row = (p.y / (tile + gap)).rounded(.down)
+        guard p.x - column * step <= step - gap, p.y - row * (tile + gap) <= tile else { return nil }
+        let i = Int(row * columns + column)
+        return i < min(count, limit) ? i : nil
+    }
+
+    /// True when a window went where the pointer went, so it's being dragged. Selecting text or dragging
+    /// a file leaves it still. Up and down can differ, since macOS stops windows below the menu bar.
+    static func follows(window a: CGPoint, to b: CGPoint, pointer c: CGPoint, to d: CGPoint) -> Bool {
+        hypot(b.x - a.x, b.y - a.y) >= 10 && abs((b.x - a.x) - (d.x - c.x)) <= 24
+    }
+
     // MARK: "Switch to Desktop N", the only way macOS lets an app change desktop
 
     struct Chord: Equatable { let key: Int, flags: Int }

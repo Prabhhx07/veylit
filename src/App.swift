@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if env["VEYLIT_SKIP_BT"] == nil { BluetoothEngine.shared.start() }
         ClipboardModel.shared.start()
         RecentsModel.shared.start()
-        PrivacyGuard.shared.start()
+        PrivacyGuard.shared.start(); WindowDrag.shared.start()
         NSApp.servicesProvider = dropServices
         NSUpdateDynamicServices()
         if env["VEYLIT_SKIP_UPDATES"] == nil { Updater.shared.start() }
