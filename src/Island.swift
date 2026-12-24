@@ -158,6 +158,25 @@ final class IslandController {
     var fullscreenForLight: Bool { fullscreen }
     var quietForLight: Bool { fullscreen || locked || CGDisplayIsAsleep(Self.displayID(screen)) != 0 }
 
+    // MARK: windows dragged to the notch
+
+    /// The notch at its resting size, up to the top of the screen.
+    func overNotch(_ p: CGPoint) -> Bool {
+        guard !locked, !fullscreen else { return false }
+        let half = model.geometry.baseWidth / 2 + 24
+        return abs(p.x - centerX) <= half && p.y >= screen.frame.maxY - model.geometry.barHeight - 4 && p.y <= screen.frame.maxY + 1
+    }
+
+    /// The desktop under the pointer in the Spaces tab. macOS sends no hover while a window is being
+    /// dragged, so this goes by where the grid is drawn.
+    func desktopTile(at p: CGPoint) -> Desktop? {
+        guard model.mode == .expanded, model.tab == .spaces else { return nil }
+        let pill = pillRect, inset = Space.card + model.flare
+        let local = CGPoint(x: p.x - pill.minX - inset, y: pill.maxY - p.y - model.expandedTop - Space.cardTop)
+        let desktops = SpacesModel.shared.desktops
+        return SpaceMap.slot(at: local, width: pill.width - inset * 2, count: desktops.count, tile: SpacesModel.tile, gap: Space.s).map { desktops[$0] }
+    }
+
     private func localPillRect() -> CGRect {
         let size = model.targetSize, top = model.topInset
         let x = (canvas.width - size.width) / 2
@@ -324,7 +343,7 @@ final class IslandController {
             observers.append((center, center.addObserver(forName: name, object: nil, queue: .main) { _ in MainActor.assumeIsolated { block() } }))
         }
         add(nc, NSApplication.didChangeScreenParametersNotification) { IslandController.shared?.layout(); IslandController.shared?.scheduleFullscreenCheck() }
-        add(ws, NSWorkspace.activeSpaceDidChangeNotification) { IslandController.shared?.collapse(); IslandController.shared?.scheduleFullscreenCheck() }
+        add(ws, NSWorkspace.activeSpaceDidChangeNotification) { IslandController.shared?.collapse(); IslandController.shared?.scheduleFullscreenCheck(); SpacesModel.shared.arrived() }
         add(ws, NSWorkspace.didActivateApplicationNotification) { IslandController.shared?.scheduleFullscreenCheck() }
         add(ws, NSWorkspace.willSleepNotification) { IslandController.shared?.collapse() }
         add(ws, NSWorkspace.didWakeNotification) {

@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if env["VEYLIT_SKIP_BT"] == nil { BluetoothEngine.shared.start() }
         ClipboardModel.shared.start()
         RecentsModel.shared.start()
-        PrivacyGuard.shared.start()
+        PrivacyGuard.shared.start(); WindowDrag.shared.start()
         NSApp.servicesProvider = dropServices
         NSUpdateDynamicServices()
         if env["VEYLIT_SKIP_UPDATES"] == nil { Updater.shared.start() }
@@ -167,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "shelf": island?.open(.shelf)
             case "note": NoteWindow.shared.show()
             case "recent": island?.open(.recent)
+            case "spaces": if P.spaces { island?.open(.spaces) }
             case "drop":
                 // veylit://drop?path=/Users/me/file.pdf&path=…  stages files and opens Drop.
                 let paths = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.filter { $0.name == "path" }.compactMap(\.value) ?? []

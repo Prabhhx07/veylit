@@ -72,6 +72,7 @@ turn this off or check by hand in **Settings › About**.
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
 | **Focus** | 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
 | **Drop** | Send files to Windows PCs and Android phones with nothing to install on them. Veylit speaks Windows' built-in Nearby sharing and Android's built-in Quick Share. Drag files to the island, let go on **Drop**, then pick the PC, or choose **Android phone** and scan the code with its camera. Encrypted, straight over your network (or Bluetooth to a PC), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
+| **Spaces** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Island. |
 | **Shelf** | Drop files on the island and pick them up anywhere. Preview, open, AirDrop. Originals never move. |
 | **Floating note** | ⌃⌥N opens a small note over anything, full-screen apps too. Type or paste a picture. It can save to Apple Notes, and a side panel opens your existing notes. |
 | **HUDs** | Volume, brightness and charging appear in the island as they change. |
@@ -136,6 +137,7 @@ updater with an Ed25519 key (`scripts/sign_update.swift`); its public half is in
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
 | `src/Notes.swift`, `NoteWindow.swift` | Floating notes, saving to Apple Notes, the note window |
+| `src/Spaces.swift`, `SpaceMap.swift`, `SpacePictures.swift`, `WindowDrag.swift` | The Spaces tab: reading and changing desktops, its card, pictures, carrying windows |
 | `src/Privacy.swift` | Automatic privacy mode |
 | `src/IPhoneActivities.swift` | iPhone Live Activities bridge |
 | `src/AudioOutputs.swift` | Output device list and switching |

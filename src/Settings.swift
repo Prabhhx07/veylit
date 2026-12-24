@@ -197,6 +197,9 @@ private struct IslandPane: View {
     @AppStorage("livingLightMoments") private var lightMoments = true
     @AppStorage("idleMeeting") private var meeting = true
     @AppStorage("tips") private var tips = true
+    @AppStorage("spacesTab") private var spaces = true
+    @AppStorage("spacesDrag") private var spacesDrag = true
+    @AppStorage("spacesPictures") private var spacesPictures = false
     @AppStorage("wakeStyle") private var wakeStyle = WakeStyle.silk.rawValue
     @State private var style = P.style
     var body: some View {
@@ -220,6 +223,18 @@ private struct IslandPane: View {
                 Toggle("Two-finger swipes (skip songs, open, close)", isOn: $gestures)
                 Toggle("Show the next meeting when it's within half an hour", isOn: $meeting)
                 Toggle("Show a tip now and then", isOn: $tips)
+            }
+            Section("Spaces") {
+                Toggle("Show my desktops in the island", isOn: $spaces)
+                    .onChange(of: spaces) { _, on in if !on, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .media } }
+                if spaces {
+                    Toggle("Drag a window to the notch to take it to another desktop", isOn: $spacesDrag)
+                    Toggle("Show a small picture of each desktop", isOn: $spacesPictures)
+                        .onChange(of: spacesPictures) { _, on in if on, !SpacePictures.allowed { SpacePictures.ask() }; SpacesModel.shared.look() }
+                    AccessibilityRow(reason: "Lets the Spaces tab change desktop.")
+                    Text("Pictures need Screen Recording. They stay in memory on this Mac, and show each desktop as you last saw it.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Living light") {
                 Toggle("Let the screen react to your Mac", isOn: $light)
