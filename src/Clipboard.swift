@@ -135,7 +135,7 @@ final class ClipboardModel {
     nonisolated(unsafe) static var testFolder: URL?
     static var folder: URL {
         if let testFolder { return testFolder }
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Veylit/Clipboard", isDirectory: true)
+        let base = P.support("Clipboard")
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base
     }

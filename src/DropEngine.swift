@@ -65,6 +65,10 @@ extension P {
     static var dropLink: Bool { bool("dropLink", true) }
     /// The test copy shows how fast the PC asks for data, and can try sending ahead.
     static let testCopy = Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
+    /// Where Veylit keeps its own files. A test copy gets a folder of its own, so it never touches real notes or clipboard history.
+    static func support(_ name: String) -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("\(testCopy ? "Veylit Test" : "Veylit")/\(name)", isDirectory: true)
+    }
     static var dropSendAhead: Bool { testCopy && bool("dropSendAhead", false) }
     static var dropLinkMinutes: Double { double("dropLinkMinutes", 15) }
     static var dropNotify: Bool { bool("dropNotify", true) }
@@ -763,7 +767,7 @@ final class DropModel {
     // MARK: persistence
 
     private static var storeURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Veylit/Drop", isDirectory: true)
+        let dir = P.support("Drop")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return dir.appendingPathComponent("drop.json")
     }

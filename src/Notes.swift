@@ -238,7 +238,7 @@ final class NotesModel {
     nonisolated(unsafe) static var testFolder: URL?
     static var folder: URL {
         if let testFolder { return testFolder }
-        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Veylit/Notes", isDirectory: true)
+        let u = P.support("Notes")
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return u
     }
