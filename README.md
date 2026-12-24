@@ -71,7 +71,7 @@ turn this off or check by hand in **Settings › About**.
 | **Automatic privacy** | Screen sharing, presenting or (optionally) your camera turns Privacy on by itself, so titles, notes and clips stay hidden, then turns it off afterwards. |
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
 | **Focus** | 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
-| **Spaces** | Your desktops as a grid, with the apps on each. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Turn it off in Settings › Island. |
+| **Spaces** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Turn it off in Settings › Island. |
 | **Drop** | Send files to Windows PCs with no app on the PC. Veylit speaks Windows' built-in Nearby sharing, so the PC shows its own Accept button. Drag files to the island, let go on **Drop**, pick the PC. Encrypted, straight over your network (or Bluetooth), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
 | **Shelf** | Drop files on the island and pick them up anywhere. Preview, open, AirDrop. Originals never move. |
 | **Floating note** | ⌃⌥N opens a small note over anything, full-screen apps too. Type or paste a picture. It can save to Apple Notes, and a side panel opens your existing notes. |
@@ -137,7 +137,7 @@ updater with an Ed25519 key (`scripts/sign_update.swift`); its public half is in
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
 | `src/Notes.swift`, `NoteWindow.swift` | Floating notes, saving to Apple Notes, the note window |
-| `src/Spaces.swift`, `SpaceMap.swift`, `WindowDrag.swift` | The Spaces tab: reading and changing desktops, its card, carrying windows |
+| `src/Spaces.swift`, `SpaceMap.swift`, `SpacePictures.swift`, `WindowDrag.swift` | The Spaces tab: reading and changing desktops, its card, pictures, carrying windows |
 | `src/Privacy.swift` | Automatic privacy mode |
 | `src/IPhoneActivities.swift` | iPhone Live Activities bridge |
 | `src/AudioOutputs.swift` | Output device list and switching |

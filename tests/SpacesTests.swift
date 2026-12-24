@@ -27,6 +27,13 @@ print("Grid")
 check([1, 2, 3, 4].allSatisfy { SpaceMap.columns($0) == 2 }, "up to four make a square")
 check(SpaceMap.columns(5) == 3 && SpaceMap.columns(6) == 3 && SpaceMap.columns(7) == 4 && SpaceMap.columns(8) == 4, "more get wider, not taller")
 
+print("Little desktops")
+let screen = CGRect(x: 1000, y: 0, width: 1000, height: 500)
+check(SpaceMap.outline(CGRect(x: 1250, y: 125, width: 500, height: 250), on: screen) == CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5), "windows sit where they do on the screen")
+check(SpaceMap.outline(CGRect(x: 1900, y: 0, width: 500, height: 500), on: screen) == CGRect(x: 0.9, y: 0, width: 0.1, height: 1), "cut off at the edge")
+check(SpaceMap.outline(CGRect(x: 0, y: 0, width: 500, height: 500), on: screen) == nil && SpaceMap.outline(CGRect(x: 1980, y: 0, width: 500, height: 500), on: screen) == nil, "left out when it's on another display or hardly shows")
+check(SpaceMap.miniature(aspect: 2, within: CGSize(width: 100, height: 70)) == CGSize(width: 100, height: 50) && SpaceMap.miniature(aspect: 1, within: CGSize(width: 100, height: 70)) == CGSize(width: 70, height: 70), "keeps the screen's shape")
+
 print("Carrying a window")
 func slot(_ x: CGFloat, _ y: CGFloat, _ n: Int = 4) -> Int? { SpaceMap.slot(at: CGPoint(x: x, y: y), width: 488, count: n, tile: 60, gap: 8) }
 check(slot(10, 10) == 0 && slot(480, 10) == 1 && slot(10, 100) == 2 && slot(480, 127) == 3, "finds the desktop under the pointer")

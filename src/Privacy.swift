@@ -59,6 +59,8 @@ final class PrivacyGuard {
     }
 
     func evaluate() {
+        // Veylit taking a thumbnail for the Spaces tab looks like a screen watcher. Ask again in two seconds.
+        if SpacePictures.justLooked { return }
         let detected = detect()
         let a = Activities.shared
         if let detected {

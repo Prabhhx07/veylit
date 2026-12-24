@@ -38,6 +38,22 @@ enum SpaceMap {
     /// Always two rows, so four desktops make a square: 1 2 over 3 4.
     static func columns(_ count: Int) -> Int { max(2, (min(count, limit) + 1) / 2) }
 
+    /// Where a window sits on its display, as fractions of it, cut off at the edges. nil when hardly any of it shows.
+    static func outline(_ window: CGRect, on display: CGRect) -> CGRect? {
+        guard display.width > 0, display.height > 0 else { return nil }
+        let seen = window.intersection(display)
+        guard !seen.isNull, seen.width >= 40, seen.height >= 40 else { return nil }
+        return CGRect(x: (seen.minX - display.minX) / display.width, y: (seen.minY - display.minY) / display.height,
+                      width: seen.width / display.width, height: seen.height / display.height)
+    }
+
+    /// The largest little screen with a display's proportions that fits.
+    static func miniature(aspect: CGFloat, within room: CGSize) -> CGSize {
+        let a = aspect > 0 ? aspect : 1.6
+        let width = min(room.width, room.height * a)
+        return CGSize(width: width.rounded(), height: (width / a).rounded())
+    }
+
     /// Which place in the grid a point is over, measured from the grid's top left corner. nil between tiles.
     static func slot(at p: CGPoint, width: CGFloat, count: Int, tile: CGFloat, gap: CGFloat) -> Int? {
         let columns = CGFloat(columns(count))
