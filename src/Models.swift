@@ -64,12 +64,13 @@ enum IslandStyle: String, CaseIterable, Identifiable {
 }
 
 enum IslandTab: String, CaseIterable, Identifiable {
-    case media, today, focus, shelf, drop, recent, devices, help
+    case media, today, focus, spaces, shelf, drop, recent, devices, help
     var id: String { rawValue }
     /// Tabs shown in the tab bar. Devices opens from the battery button, help from the ?.
     static var bar: [IslandTab] {
         allCases.filter {
             switch $0 {
+            case .spaces: return P.spaces
             case .drop: return P.drop
             case .recent: return P.undo
             case .devices, .help: return false
@@ -82,6 +83,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
         case .media: return "Now Playing"
         case .today: return "Today"
         case .focus: return "Focus"
+        case .spaces: return "Spaces"
         case .shelf: return "Shelf"
         case .drop: return "Drop"
         case .recent: return "Undo"
@@ -94,6 +96,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
         case .media: return "play.fill"
         case .today: return "calendar"
         case .focus: return "timer"
+        case .spaces: return "square.grid.2x2.fill"
         case .shelf: return "tray.full.fill"
         case .drop: return "paperplane.fill"
         case .recent: return "arrow.uturn.backward"
@@ -127,7 +130,8 @@ enum Space {
     static let xl: CGFloat = 20
     static let card: CGFloat = 20       // horizontal inset of expanded content
     static let cardTop: CGFloat = 10    // gap between the tab bar and the card
-    static let expandedWidth: CGFloat = 500
+    /// The Spaces tab makes the tab bar one icon longer.
+    static var expandedWidth: CGFloat { P.spaces ? 528 : 500 }
 }
 
 @MainActor @Observable
@@ -196,11 +200,12 @@ final class IslandModel {
 
     var expandedContentHeight: CGFloat {
         if dropTargeted && P.drop { return 104 }
-        if Activities.shared.privacy && [.today, .recent].contains(tab) { return 92 }
+        if Activities.shared.privacy && [.today, .recent, .spaces].contains(tab) { return 92 }
         switch tab {
         case .media: return MediaModel.shared.active ? 138 : 72
         case .today: return TodayLayout.height
         case .focus: return Activities.shared.hasTimer ? 104 : 88
+        case .spaces: return SpacesModel.shared.cardHeight
         case .shelf: return Activities.shared.files.isEmpty ? 100 : 128
         case .drop: return DropModel.shared.cardHeight
         case .recent: return RecentCard.height

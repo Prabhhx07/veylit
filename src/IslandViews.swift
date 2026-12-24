@@ -396,13 +396,14 @@ struct ExpandedContent: View {
     }
 
     @ViewBuilder private func card(_ tab: IslandTab) -> some View {
-        if Activities.shared.privacy && [.today, .recent].contains(tab) {
+        if Activities.shared.privacy && [.today, .recent, .spaces].contains(tab) {
             PrivateCard()
         } else {
             switch tab {
             case .media: MediaCard()
             case .today: TodayCard()
             case .focus: FocusCard()
+            case .spaces: SpacesCard()
             case .shelf: ShelfCard()
             case .drop: DropCard()
             case .recent: RecentCard()
