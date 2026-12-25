@@ -22,6 +22,7 @@ enum P {
     static var trackPeek: Bool { bool("trackPeek", true) }
     static var idleClock: Bool { bool("idleClock", false) }
     static var idlePet: Bool { bool("idlePet", false) }
+    static var petKind: String { UserDefaults.standard.string(forKey: "petKind") ?? "cat" }
     static var launchAtLogin: Bool { bool("launchAtLogin", false) }
     static var lockCard: Bool { bool("lockCards", true) }
     static var lockTitles: Bool { bool("lockTitles", true) }
@@ -142,6 +143,7 @@ final class IslandModel {
     var tab: IslandTab = .media
     var hovering = false
     var idlePet = P.idlePet
+    var petKind = P.petKind
     var petWalking = false     // the island drops a little so the cat can pass under the notch
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
@@ -238,7 +240,7 @@ final class IslandModel {
         case .compact:
             let w = g.baseWidth + wing(for: compactKind) * 2
             var h = style == .floating ? g.barHeight - 6 : g.barHeight
-            if petWalking && g.hasNotch && compactKind == .idle { h += 22 }
+            if petWalking && g.hasNotch && compactKind == .idle { h += 30 }
             return CGSize(width: w + f * 2, height: h)
         case .peek:
             let top = style == .floating ? 0 : g.barHeight
