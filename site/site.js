@@ -14,60 +14,10 @@ var track = (function () {
     }).catch(function () {});
   };
 })();
-// Veylit only runs on a Mac. On a phone, tablet, Windows, Chromebook or Linux a
-// click opens a short note instead of downloading a DMG that can't be used.
-// A device we can't recognise still gets the download.
-var notMac = (function () {
-  var ua = navigator.userAgent || "";
-  var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
-  if (/iPhone|iPod/.test(ua)) return "an iPhone";
-  if (/iPad/.test(ua) || (/Mac/.test(plat) && navigator.maxTouchPoints > 1)) return "an iPad";
-  if (/Android/i.test(ua)) return "Android";
-  if (/Win/.test(plat) || /Windows/.test(ua)) return "Windows";
-  if (/CrOS/.test(ua)) return "a Chromebook";
-  if (/Linux/i.test(plat) || /Linux/.test(ua)) return "Linux";
-  return "";
-})();
-var note = document.getElementById("macnote"), copyBtn = document.getElementById("macnote-copy");
-var isPhone = /iPhone|iPod|iPad|Android/.test(notMac);
-document.querySelectorAll('[data-download], a[href$="Veylit.dmg"]').forEach(function (a) {
-  a.addEventListener("click", function (e) {
-    var where = a.getAttribute("data-download") || "";
-    if (!notMac || !note || !note.showModal) { track("Website.downloadClicked", where); return; }
-    e.preventDefault();
-    track("Website.downloadNotMac", where);
-    document.getElementById("macnote-dev").textContent = notMac;
-    copyBtn.textContent = "Copy the link";
-    note.showModal();
-  });
+// Download buttons only exist on Macs (see device.js), so this counts real ones.
+document.querySelectorAll("[data-download]").forEach(function (a) {
+  a.addEventListener("click", function () { track("Website.downloadClicked", a.getAttribute("data-download")); });
 });
-if (note) {
-  var pageUrl = location.origin + location.pathname;
-  document.getElementById("macnote-close").addEventListener("click", function () { note.close(); });
-  // A click on the dimmed area around the card closes it
-  note.addEventListener("click", function (e) {
-    var r = note.getBoundingClientRect();
-    if (e.target === note && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) note.close();
-  });
-  copyBtn.addEventListener("click", function () {
-    if (isPhone && navigator.share) {
-      navigator.share({ title: "Veylit for Mac", url: pageUrl }).catch(function () {});
-      return;
-    }
-    var done = function () {
-      copyBtn.textContent = "Copied";
-      clearTimeout(copyBtn._t);
-      copyBtn._t = setTimeout(function () { copyBtn.textContent = "Copy the link"; }, 1800);
-    };
-    var t = document.createElement("textarea"); t.value = pageUrl; t.setAttribute("readonly", "");
-    t.style.position = "fixed"; t.style.top = "0"; t.style.opacity = "0";
-    note.appendChild(t); t.select();
-    var ok = false; try { ok = document.execCommand("copy"); } catch (err) {}
-    t.remove();
-    if (ok) done();
-    else if (navigator.clipboard) navigator.clipboard.writeText(pageUrl).then(done).catch(function () {});
-  });
-}
 document.querySelectorAll('a[href*="selar.com/showlove"]').forEach(function (a) {
   a.addEventListener("click", function () { track("Website.supportClicked"); });
 });

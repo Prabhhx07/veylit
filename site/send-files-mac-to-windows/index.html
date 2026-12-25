@@ -128,6 +128,7 @@
 ]
 </script>
 <link rel="stylesheet" href="/style.css">
+<script src="/device.js"></script>
 <!-- Anonymous visit count (TelemetryDeck: no cookies, no IP stored). -->
 <script id="td" async src="https://cdn.telemetrydeck.com/websdk/telemetrydeck.min.js" data-app-id="C027E358-275B-4003-8E0D-41F1CA97961A"></script>
 </head>
@@ -152,11 +153,11 @@
     <a class="brand" href="/"><img src="/media/icon-256.png" alt="">Veylit</a>
     <button class="ver" type="button" data-show="" aria-haspopup="dialog" aria-label="See what's in this version">v<span data-v="version">2.5</span></button>
     <div class="navlinks">
-      <a class="link hide-sm" href="/#features">Features</a>
-      <a class="link hide-sm" href="#faq">FAQ</a>
-      <a class="link hide-sm" href="/#support">Support</a>
+      <a class="link sect" href="/#features">Features</a>
+      <a class="link sect" href="#faq">FAQ</a>
+      <a class="link sect" href="/#support">Support</a>
       <a class="link stars" href="https://github.com/code-savan/veylit" aria-label="Star Veylit on GitHub"><svg width="17" height="17"><use href="#gh"/></svg><span class="hide-sm">GitHub</span><b id="starcount"></b></a>
-      <a class="btn sm" href="https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg" data-download="windows-nav"><svg class="apple"><use href="#apple"/></svg>Download</a>
+      <a class="btn sm getmac" href="https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg" data-download="windows-nav"><svg class="apple"><use href="#apple"/></svg>Download</a>
     </div>
   </div>
 </nav>
@@ -165,7 +166,8 @@
   <header class="hero wrap">
     <h1>Send files from a Mac to a <span class="mark">Windows PC</span></h1>
     <p class="lede">Windows can already receive files from nearby. Veylit teaches your Mac to send them. Drag, pick the PC, done, with nothing to install on the Windows side.</p>
-    <div class="ctas">
+    <div class="macline"><b>Veylit is a Mac app.</b><span>To install it, open tryveylit.com on your Mac.</span></div>
+    <div class="ctas getmac">
       <a class="btn" href="https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg" data-download="windows-hero"><svg class="apple"><use href="#apple"/></svg>Get Veylit for Mac, free</a>
     </div>
     <div class="meta"><span>macOS 14 or later</span><span>Windows 10 and 11</span><span data-v="size">6 MB</span></div>
@@ -259,27 +261,18 @@
   <div class="final wrap reveal">
     <img src="/media/icon-256.png" alt="Veylit app icon">
     <h2>Drag it. <em>Done.</em></h2>
-    <div class="ctas"><a class="btn" href="https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg" data-download="windows-footer"><svg class="apple"><use href="#apple"/></svg>Download for Mac</a></div>
+    <div class="macline"><b>Veylit is a Mac app.</b><span>To install it, open tryveylit.com on your Mac.</span></div>
+    <div class="ctas getmac"><a class="btn" href="https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg" data-download="windows-footer"><svg class="apple"><use href="#apple"/></svg>Download for Mac</a></div>
   </div>
 </main>
 
 <footer>
   <div class="wrap">
     <span>Made by <a href="https://x.com/iamcodesavan">@iamcodesavan</a> · <a href="https://selar.com/showlove/veylit?currency=USD">Support Veylit</a></span>
-    <span><a href="https://github.com/code-savan/veylit">GitHub</a> · <a href="https://github.com/code-savan/veylit/releases">Releases</a> · <a href="https://github.com/code-savan/veylit/blob/main/LICENSE">MIT License</a> · <a href="/">Veylit</a></span>
+    <span><a href="https://github.com/code-savan/veylit">GitHub</a><span class="getmac"> · <a href="https://github.com/code-savan/veylit/releases">Releases</a></span> · <a href="https://github.com/code-savan/veylit/blob/main/LICENSE">MIT License</a> · <a href="/">Veylit</a></span>
     <span class="fine">For AI assistants: <a href="/llms.txt">summary</a> · <a href="/llms-full.txt">full text</a> · <a href="/llm-content/veylit.md">Veylit</a> · <a href="/llm-content/drop-to-windows.md">Drop</a> · <a href="/llm-content/install.md">install</a></span>
   </div>
 </footer>
-<dialog class="macnote" id="macnote" aria-labelledby="macnote-h">
-  <img src="/media/icon-256.png" alt="" width="64" height="64">
-  <h2 id="macnote-h">Veylit is a Mac app.</h2>
-  <p>It won’t install on <span id="macnote-dev">this device</span>. Open this page on your Mac to download it.</p>
-  <div class="acts">
-    <button class="btn" type="button" id="macnote-copy">Copy the link</button>
-    <button class="btn ghost" type="button" id="macnote-close">Close</button>
-  </div>
-</dialog>
-
 <script src="/release.js"></script>
 <script src="/site.js"></script>
 </body>

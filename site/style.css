@@ -50,6 +50,7 @@ nav { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(1.4) blur
   background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid transparent; transition: border-color .2s; }
 nav.scrolled { border-bottom-color: var(--line); }
 nav .wrap { display: flex; align-items: center; gap: 10px; height: 68px; }
+nav .brand, nav .ver, .navlinks, .navlinks > * { flex: none; white-space: nowrap; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
 .brand img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
 .ver { position: relative; font: 600 12.5px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--chip);
@@ -162,7 +163,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .tour { width: min(1040px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; border: 1px solid var(--line); border-radius: 28px; padding: 0; overflow: hidden;
   background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
 .tour::backdrop { background: rgba(11,11,13,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.tour[open] { animation: macnote-in .26s cubic-bezier(.23,1,.32,1); }
+.tour[open] { animation: card-in .26s cubic-bezier(.23,1,.32,1); }
 .tour .top { display: flex; align-items: center; gap: 12px; padding: 18px 18px 14px 26px; }
 .tour .top h2 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.02em; font-weight: 750; }
 .tour .top a { font-size: 14px; font-weight: 600; color: var(--sub); }
@@ -256,18 +257,14 @@ thead th { font-size: 13.5px; font-weight: 600; color: var(--sub); } tbody td { 
   .oss { grid-template-columns: 1fr; }
 }
 /* "Veylit is a Mac app" note, shown instead of the download on other devices */
-.macnote { width: min(400px, calc(100vw - 32px)); margin: auto; padding: 30px 26px 24px; border: 1px solid var(--line); border-radius: 26px;
-  background: var(--card); color: var(--ink); box-shadow: var(--shadow); text-align: center; }
-.macnote::backdrop { background: rgba(11,11,13,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.macnote[open] { animation: macnote-in .22s cubic-bezier(.2,.9,.3,1.15); }
-@keyframes macnote-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
-.macnote img { display: block; width: 64px; height: 64px; margin: 0 auto; }
-.macnote h2 { margin: 16px 0 0; font-size: 24px; line-height: 1.15; letter-spacing: -.025em; font-weight: 750; }
-.macnote p { margin: 10px 0 0; color: var(--sub); font-size: 16px; line-height: 1.45; }
-.macnote .acts { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
-.macnote .btn { width: 100%; justify-content: center; height: 48px; border: 0; font: inherit; font-weight: 650; cursor: pointer; }
-.macnote .btn.ghost { background: var(--chip); color: var(--ink); box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .macnote[open] { animation: none; } }
+.macline { display: none; margin-top: 34px; text-align: center; font-size: 18px; line-height: 1.45; }
+.macline b { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.macline span { display: block; margin-top: 4px; color: var(--sub); }
+.notmac .macline { display: block; }
+.notmac .getmac { display: none !important; }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+/* The top bar drops things before they can touch: section links on tablets, labels on phones */
+@media (max-width: 900px) { .navlinks .sect { display: none; } }
 @media (max-width: 560px) {
   .sound { right: 14px; bottom: 14px; height: 34px; font-size: 13px; padding: 0 12px 0 10px; }
   body { font-size: 16px; }
@@ -275,11 +272,12 @@ thead th { font-size: 13.5px; font-weight: 600; color: var(--sub); } tbody td { 
   nav .wrap { gap: 10px; }
   #starcount { display: none; }
   .more .btn { width: auto; }
-  .navlinks { gap: 2px; }
-  .navlinks a.link { padding: 8px 10px; }
+  .navlinks { gap: 6px; }
+  .navlinks a.link { padding: 8px 6px; }
   header.hero { padding-top: 44px; }
   .grid { grid-template-columns: 1fr; }
   .btn { width: 100%; justify-content: center; }
+  .navlinks .btn { width: auto; }
   .term { width: 100%; font-size: 13px; padding-left: 14px; }
   .device { padding: 7px; border-radius: 18px; }
   .device video, .device img { border-radius: 12px; }
@@ -294,7 +292,13 @@ thead th { font-size: 13.5px; font-weight: 600; color: var(--sub); } tbody td { 
   .tour .tabs { flex-direction: row; overflow-x: auto; padding: 0 14px 14px; scrollbar-width: none; }
   .tour .tabs::-webkit-scrollbar { display: none; }
   .tour .tabs button { flex: none; height: 40px; }
+  .tour .tabs button:focus-visible { outline-offset: -2px; }
   .tour .panel { padding: 0 14px; }
   .tour .say { min-height: 150px; }
   .bigplay { width: 72px; height: 72px; } .bigplay svg { width: 30px; height: 30px; }
+}
+@media (max-width: 360px) {
+  nav .wrap { gap: 8px; } .navlinks a.stars { padding: 8px 4px; }
+  .brand { gap: 8px; font-size: 17px; } .brand img { width: 30px; height: 30px; }
+  .navlinks .btn.sm { padding: 0 12px; } .navlinks .btn.sm .apple { display: none; }
 }

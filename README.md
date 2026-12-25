@@ -132,6 +132,9 @@ line at the top and the feature card behind the version number. After any change
 `python3 scripts/site-seo.py`: it copies the version into the parts search engines read, builds the FAQ data
 from the FAQ on the page, and rebuilds `site/sitemap.xml`. It stops if the app and the site disagree on the version.
 
+`site/device.js` runs first and takes the download buttons away on anything that isn't a Mac, so the download count
+is real Macs only. `site/support.json` holds the amount raised.
+
 The clips in `site/media/features/` are the welcome tour's own scenes, drawn by the app: a debug build writes
 their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg turns those into video.
 
