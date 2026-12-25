@@ -144,6 +144,8 @@ final class IslandModel {
     var hovering = false
     var idlePet = P.idlePet
     var petKind = P.petKind
+    var petTreat = false       // a treat is waiting for the pet
+    var treatZone = false      // a dragged file is over the pet's strip
     var petWalking = false     // the island drops a little so the cat can pass under the notch
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
@@ -209,7 +211,7 @@ final class IslandModel {
     }
 
     var expandedContentHeight: CGFloat {
-        if dropTargeted && P.drop { return 104 }
+        if dropTargeted && P.drop { return idlePet ? 138 : 104 }
         if Activities.shared.privacy && [.today, .recent, .spaces].contains(tab) { return 92 }
         switch tab {
         case .media: return MediaModel.shared.active ? (compact ? 116 : 138) + (SecondPlayer.shared.shown == nil ? 0 : (compact ? 43 : 48)) : 72

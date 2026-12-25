@@ -39,8 +39,15 @@ struct IslandView: View {
         .background { surface(shape, mode: mode) }
         .clipShape(shape)
         .overlay { rim(shape, mode: mode) }
-        .overlay(alignment: .bottomLeading) {
-            if model.idlePet && model.dropTargeted { PetPounce().offset(x: 28, y: 20) }
+        .overlay(alignment: .bottom) {
+            if model.idlePet && model.dropTargeted && P.drop {
+                HStack(spacing: 8) {
+                    PetPounce()
+                    Text(model.treatZone ? "Let go to feed" : "Drop here for a treat")
+                        .font(.system(size: 11)).foregroundStyle(Ink.secondary)
+                }
+                .padding(.bottom, 8).allowsHitTesting(false)
+            }
         }
         .shadow(color: .black.opacity(shadowOpacity(mode)), radius: mode == .compact ? 8 : 26, y: mode == .compact ? 3 : 12)
         .scaleEffect(model.hovering && mode == .compact && !Motion.reduceMotion ? 1.06 : 1, anchor: .top)
@@ -136,7 +143,10 @@ struct CompactContent: View {
             Image(systemName: hudSymbol, variableValue: IslandModel.shared.hud == .volume ? IslandModel.shared.hudValue : nil).font(.system(size: 12, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace)).frame(width: 20).transition(pop)
         case .timer:
-            ProgressRing(progress: Activities.shared.progress, tint: Ink.focus, lineWidth: 2.4).frame(width: 14, height: 14).transition(pop)
+            HStack(spacing: 4) {
+                ProgressRing(progress: Activities.shared.progress, tint: Ink.focus, lineWidth: 2.4).frame(width: 14, height: 14).transition(pop)
+                if IslandModel.shared.idlePet { PetBuddy() }
+            }
         case .activity:
             if let a = LiveCenter.shared.activities.first {
                 Image(systemName: a.symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Ink.focus).transition(pop)

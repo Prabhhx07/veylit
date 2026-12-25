@@ -198,6 +198,7 @@ private struct IslandPane: View {
     @AppStorage("idleMeeting") private var meeting = true
     @AppStorage("idlePet") private var pet = false
     @AppStorage("petKind") private var petKind = "cat"
+    @AppStorage("petName") private var petName = ""
     @AppStorage("tips") private var tips = true
     @AppStorage("spacesTab") private var spaces = false
     @AppStorage("spacesDrag") private var spacesDrag = true
@@ -234,6 +235,7 @@ private struct IslandPane: View {
                 Toggle("A little pet while the island is idle", isOn: $pet)
                     .onChange(of: pet) { _, on in IslandModel.shared.idlePet = on }
                 if pet {
+                    TextField("Pet's name", text: $petName)
                     Picker("Pet", selection: $petKind) {
                         Text("Cat").tag("cat")
                         Text("Puppy").tag("dog")

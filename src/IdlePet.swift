@@ -11,6 +11,8 @@ struct IdlePet: View {
     @State private var squash: CGFloat = 1     // below 1 when crouching or landing
     @State private var cheer = 0               // bumped to interrupt and jump
     @State private var hops = 0
+    @State private var message: String?        // a greeting, or thanks for a treat
+    @AppStorage("petName") private var name = ""
 
     private static let size = CGSize(width: 32, height: 20)
 
@@ -23,14 +25,30 @@ struct IdlePet: View {
                 .scaleEffect(x: (flipped ? -1 : 1) * (2 - squash), y: squash, anchor: .bottom)
                 .offset(y: -lift)
                 .offset(x: x ?? (right ? end : left),
-                        y: x == nil ? (geo.size.height - Self.size.height) / 2 : geo.size.height - Self.size.height - 2)
+                        y: ground)
                 .task(id: "\(geo.size.width)/\(cheer)") { await live(left: left, end: end) }
+        }
+        // On the whole island, under the notch: the sprite's own frame never moves from the corner.
+        .overlay(alignment: .bottom) {
+            if let message {
+                Text(message).font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Ink.primary).lineLimit(1)
+                    .padding(.horizontal, 48).padding(.bottom, 7)
+            }
         }
         .onDisappear { IslandModel.shared.petWalking = false }
         .onChange(of: SystemModel.shared.plugged) { _, plugged in if plugged { hops = 2; cheer += 1 } }
-        .onChange(of: IslandModel.shared.hovering) { _, over in if over { hops = 1; cheer += 1 } }
+        .onChange(of: IslandModel.shared.hovering) { _, over in if over { hops = 1; message = name.isEmpty ? nil : "\(name) says hi"; cheer += 1 } }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Measured from the notch's own height, not the island's: that one is still shrinking
+    /// (or stale) when a trick ends, which left the pet half off the bottom.
+    private var ground: CGFloat {
+        let model = IslandModel.shared, bar = model.geometry.barHeight
+        let below = x != nil && model.petWalking && model.geometry.hasNotch
+        return below ? bar + 30 - Self.size.height - 2 : (bar - Self.size.height) / 2
     }
 
     private var sprite: some View { PetSprite(pose: pose) }
@@ -38,6 +56,20 @@ struct IdlePet: View {
     private func live(left: CGFloat, end: CGFloat) async {
         x = nil; pose = .sit; flipped = right; lift = 0; squash = 1
         walking(false)
+        if IslandModel.shared.petTreat {
+            IslandModel.shared.petTreat = false
+            walking(true)
+            x = right ? end : left
+            message = "Yum!"
+            for _ in 0..<5 {
+                withAnimation(.easeInOut(duration: 0.12)) { squash = 0.82 }
+                if await rest(0.14) == false { return }
+                withAnimation(.easeInOut(duration: 0.12)) { squash = 1 }
+                if await rest(0.14) == false { return }
+            }
+            x = nil; message = nil
+            walking(false)
+        }
         guard !Motion.reduceMotion else { return }
         if hops > 0 {
             walking(true)
@@ -47,7 +79,7 @@ struct IdlePet: View {
                 hops -= 1
                 if await jump() == false { return }
             }
-            x = nil
+            x = nil; message = nil
             walking(false)
         }
         while !Task.isCancelled {
@@ -154,16 +186,45 @@ private enum Pose { case sit, blink, stepA, stepB, nap }
 
 private struct PetSprite: View {
     let pose: Pose
+    var headphones = false
+
+    /// Where the head's top left corner is in each pose.
+    private func head(_ kind: String) -> (CGFloat, CGFloat) {
+        let bunny = kind == "bunny"
+        switch pose {
+        case .sit, .blink: return (10, bunny ? 5 : 0)
+        case .stepA: return bunny ? (17.5, 5) : (18.5, 1.5)
+        case .stepB: return bunny ? (17.5, 6) : (18.5, 1.5)
+        case .nap: return (18, bunny ? 9 : 8.4)
+        }
+    }
+
+    private func accessory(_ kind: String) -> [CatShape] {
+        let (x, y) = head(kind)
+        if headphones {
+            return [.stroke((x, y + 5), (x + 6, y - 4), (x + 12, y + 5), 1.4, 0x5AC8FA),
+                    .oval(x - 1.5, y + 3.5, 3.4, 5, 0x0A84FF), .oval(x + 10.1, y + 3.5, 3.4, 5, 0x0A84FF)]
+        }
+        let now = Calendar.current.dateComponents([.month, .day, .hour], from: Date())
+        let night = (now.hour ?? 12) >= 23 || (now.hour ?? 12) < 7
+        guard night || (now.month == 12 && (now.day ?? 0) >= 15) else { return [] }
+        let cloth: UInt = night ? 0x5E5CE6 : 0xE5342F
+        return [.triangle((x + 2.5, y + 2), (x + 9.5, y + 2), (x + 10.5, y - 5), cloth),
+                .stroke((x + 2.5, y + 2), (x + 6, y + 1), (x + 9.5, y + 2), 1.8, 0xFFFFFF),
+                .oval(x + 9, y - 6.5, 3, 3, 0xFFFFFF)]
+    }
 
     var body: some View {
         let kind = IslandModel.shared.petKind
         let art = kind == "dog" ? Self.dog : kind == "bunny" ? Self.bunny : Self.cat
         let shapes = art[pose] ?? []
         Canvas { g, _ in
+            g.translateBy(x: 0, y: 7)
             if kind == "bunny" { g.translateBy(x: 3, y: 3); g.scaleBy(x: 0.82, y: 0.82) }
-            for shape in shapes { shape.draw(in: g) }
+            for shape in shapes + accessory(kind) { shape.draw(in: g) }
         }
-        .frame(width: 32, height: 20)
+        .frame(width: 32, height: 27)     // the extra 7 points are headroom for hats
+        .padding(.top, -7)
     }
 
     private static let cat: [Pose: [CatShape]] = [
@@ -544,7 +605,7 @@ struct PetDancer: View {
 
     var body: some View {
         let playing = MediaModel.shared.playing
-        PetSprite(pose: !playing ? .sit : beat % 2 == 0 ? .stepA : .stepB)
+        PetSprite(pose: !playing ? .sit : beat % 2 == 0 ? .stepA : .stepB, headphones: true)
             .scaleEffect(x: beat / 4 % 2 == 0 ? 1 : -1)
             .offset(y: playing && beat % 2 == 1 ? -3 : 0)
             .scaleEffect(0.68)
@@ -574,6 +635,28 @@ struct PetPounce: View {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(up ? 0.22 : 0.5))
                     withAnimation(.easeOut(duration: 0.2)) { up.toggle() }
+                }
+            }
+    }
+}
+
+/// Sits quietly beside a running timer, then bounces when it's done.
+struct PetBuddy: View {
+    @State private var up = false
+
+    var body: some View {
+        let done = Activities.shared.completed
+        PetSprite(pose: .sit)
+            .offset(y: up ? -5 : 0)
+            .scaleEffect(0.68)
+            .frame(width: 22, height: 16)
+            .accessibilityHidden(true)
+            .task(id: done) {
+                up = false
+                guard done, !Motion.reduceMotion else { return }
+                for _ in 0..<8 {
+                    withAnimation(.easeOut(duration: 0.18)) { up.toggle() }
+                    try? await Task.sleep(for: .seconds(0.2))
                 }
             }
     }

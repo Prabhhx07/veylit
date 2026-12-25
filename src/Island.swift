@@ -233,7 +233,7 @@ final class IslandController {
                 }
                 expandWork?.cancel(); expandWork = work
                 let petFirst = model.idlePet && model.displayMode == .compact && model.compactKind == .idle
-                DispatchQueue.main.asyncAfter(deadline: .now() + (petFirst ? 0.9 : model.displayMode == .peek ? 0.05 : 0.1), execute: work)
+                DispatchQueue.main.asyncAfter(deadline: .now() + (petFirst ? 1.4 : model.displayMode == .peek ? 0.05 : 0.1), execute: work)
             }
         } else {
             stopPolling()

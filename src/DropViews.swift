@@ -486,6 +486,10 @@ struct IslandDropDelegate: DropDelegate {
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        let model = IslandModel.shared
+        // The bottom strip belongs to the pet: a file let go there is only "eaten", never touched.
+        let treat = P.drop && model.idlePet && info.location.y > model.targetSize.height + model.topInset - 34
+        if model.treatZone != treat { model.treatZone = treat; haptic() }
         let z = zone(info)
         if IslandModel.shared.dragZone != z { IslandModel.shared.dragZone = z; haptic() }
         return DropProposal(operation: .copy)
@@ -493,6 +497,7 @@ struct IslandDropDelegate: DropDelegate {
 
     func dropExited(info: DropInfo) {
         IslandModel.shared.dropTargeted = false
+        IslandModel.shared.treatZone = false
         if P.drop { DropModel.shared.endDiscovery() }
     }
 
@@ -501,6 +506,12 @@ struct IslandDropDelegate: DropDelegate {
         let toDrop = P.drop && model.dragZone == .drop
         model.dropTargeted = false
         if P.drop { DropModel.shared.endDiscovery() }
+        if model.treatZone && model.idlePet {
+            model.treatZone = false
+            model.petTreat = true
+            IslandController.shared?.collapse()
+            return true
+        }
         let providers = info.itemProviders(for: DroppedFiles.types), drag = NSPasteboard(name: .drag)
         if !toDrop {
             let ok = Activities.shared.accept(providers, pasteboard: drag)
