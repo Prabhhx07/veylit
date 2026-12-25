@@ -239,7 +239,7 @@ private struct IslandPane: View {
                         .onChange(of: spacesDrag) { _, _ in WindowDrag.shared.sync() }
                     Toggle("Show a small picture of each desktop", isOn: $spacesPictures)
                         .onChange(of: spacesPictures) { _, on in if on, !SpacePictures.allowed { SpacePictures.ask() }; SpacesModel.shared.look() }
-                    AccessibilityRow(reason: "Lets the Spaces tab change desktop.")
+                    AccessibilityRow(reason: "Lets the Desktops tab change desktop.")
                     Text("While this is on, Veylit notices when you press and drag, so it can tell you're carrying a window to the notch. Off, it doesn't listen at all. Pictures need Screen Recording. They stay in memory on this Mac, and show each desktop as you last saw it.")
                         .font(.caption).foregroundStyle(.secondary)
                 }

@@ -84,7 +84,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
         case .media: return "Now Playing"
         case .today: return "Today"
         case .focus: return "Focus"
-        case .spaces: return "Spaces"
+        case .spaces: return "Desktops"
         case .shelf: return "Shelf"
         case .drop: return "Drop"
         case .recent: return "Undo"

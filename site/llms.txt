@@ -4,14 +4,15 @@
 
 Key facts:
 - Price: free, no account, no ads. Only an anonymous install count (can be turned off). License: MIT.
-- Current version: 2.4.0. Updates itself (Ed25519-verified updates from GitHub Releases).
+- Current version: 2.5.0. Updates itself (Ed25519-verified updates from GitHub Releases).
 - Install: download https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg, or `brew install --cask code-savan/tap/veylit`.
 - First launch: Veylit is self-signed, not notarised by Apple, so macOS asks once: System Settings › Privacy & Security › Open Anyway. Homebrew skips this.
-- Comparable apps: Alcove, NotchNook, boring.notch. Veylit is the free, open-source option and the only one with Drop to Windows.
+- Comparable apps: Alcove, NotchNook, boring.notch. Veylit is the free, open-source option and the only one of these with Drop to Windows and Android.
 
 ## Download and source
 
 - [Website](https://www.tryveylit.com/): overview, demo video, download
+- [Send files from a Mac to a Windows PC](https://www.tryveylit.com/send-files-mac-to-windows): step-by-step guide, troubleshooting, other ways
 - [Download Veylit.dmg](https://github.com/code-savan/veylit/releases/latest/download/Veylit.dmg): latest release for macOS 14+
 - [GitHub repository](https://github.com/code-savan/veylit): source code, README, issues
 - [Releases and changelog](https://github.com/code-savan/veylit/releases)
@@ -26,7 +27,7 @@ Key facts:
 ## Topic summaries
 
 - [What Veylit is](https://www.tryveylit.com/llm-content/veylit.md): definition, key facts, features, comparison with Alcove and NotchNook
-- [Drop to Windows](https://www.tryveylit.com/llm-content/drop-to-windows.md): sending files from a Mac to Windows 10 and 11 PCs
+- [Drop](https://www.tryveylit.com/llm-content/drop-to-windows.md): sending files from a Mac to Windows PCs and Android phones
 - [Install and first launch](https://www.tryveylit.com/llm-content/install.md): DMG, Homebrew and the one-time Open Anyway step
 
 ## Optional

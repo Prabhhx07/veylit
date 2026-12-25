@@ -4,7 +4,7 @@
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://www.tryveylit.com/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -17,31 +17,52 @@
       <video:title>Veylit&#x27;s island showing Now Playing, AirPods battery and the next meeting</video:title>
       <video:description>Veylit&#x27;s island showing Now Playing, AirPods battery and the next meeting</video:description>
       <video:content_loc>https://www.tryveylit.com/media/hero.mp4</video:content_loc>
-      <video:duration>22</video:duration>
     </video:video>
     <video:video>
-      <video:thumbnail_loc>https://www.tryveylit.com/media/drop.jpg</video:thumbnail_loc>
-      <video:title>A file dragged to the island and sent to a Windows PC</video:title>
-      <video:description>A file dragged to the island and sent to a Windows PC</video:description>
-      <video:content_loc>https://www.tryveylit.com/media/drop.mp4</video:content_loc>
-      <video:duration>8</video:duration>
+      <video:thumbnail_loc>https://www.tryveylit.com/media/features/send.jpg</video:thumbnail_loc>
+      <video:title>A file dragged to the notch, sent to a Windows PC, then to an Android phone by scanning a code</video:title>
+      <video:description>A file dragged to the notch, sent to a Windows PC, then to an Android phone by scanning a code</video:description>
+      <video:content_loc>https://www.tryveylit.com/media/features/send.mp4</video:content_loc>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.tryveylit.com/media/film.jpg</video:thumbnail_loc>
+      <video:title>The Veylit film: five small characters move into the Mac&#x27;s notch and show what it can do</video:title>
+      <video:description>The Veylit film: five small characters move into the Mac&#x27;s notch and show what it can do</video:description>
+      <video:content_loc>https://www.tryveylit.com/media/film.mp4</video:content_loc>
     </video:video>
   </url>
   <url>
     <loc>https://www.tryveylit.com/llms-full.txt</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://www.tryveylit.com/llms.txt</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://www.tryveylit.com/send-files-mac-to-windows</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://www.tryveylit.com/media/drop.jpg</image:loc>
+      <image:title>How to send files from a Mac to a Windows PC | Veylit</image:title>
+      <image:caption>A file dragged to the Mac&#x27;s notch and sent to a Windows PC</image:caption>
+    </image:image>
+    <video:video>
+      <video:thumbnail_loc>https://www.tryveylit.com/media/drop.jpg</video:thumbnail_loc>
+      <video:title>A file dragged to the Mac&#x27;s notch and sent to a Windows PC</video:title>
+      <video:description>A file dragged to the Mac&#x27;s notch and sent to a Windows PC</video:description>
+      <video:content_loc>https://www.tryveylit.com/media/drop.mp4</video:content_loc>
+    </video:video>
+  </url>
+  <url>
     <loc>https://www.tryveylit.com/llm-content/drop-to-windows.md</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -53,7 +74,7 @@
   </url>
   <url>
     <loc>https://www.tryveylit.com/llm-content/veylit.md</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>

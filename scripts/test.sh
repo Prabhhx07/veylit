@@ -8,6 +8,7 @@
 #   tests/SpacesTests.swift     which desktops the grid shows, and the keys that reach them
 #   tests/ShelfTests.swift      dropping temporary files and pictures, and screens above the island
 #   tests/SecondPlayerTests.swift  music and a browser at once: which row shows, and what may be sent
+#   tests/GlassTests.swift      the island keeps its Liquid Glass when a tab is clicked
 #   tests/DropTests.swift        Veylit Drop: wire formats, crypto (checked
 #                                against OpenSSL), end-to-end transfers to a
 #                                simulated Windows receiver, link server, OBEX
@@ -18,7 +19,7 @@ cd "$(dirname "$0")/.."
 TEST_DIR=$(mktemp -d /tmp/veylit-tests.XXXXXX)
 trap 'rm -rf "$TEST_DIR"' EXIT
 SOURCES=($(ls src/*.swift | grep -v '/main.swift$'))
-for t in ActivitiesTests DropTests StatsTests LightTests RecentTests NotesTests QuickShareTests SpacesTests ShelfTests SecondPlayerTests; do
+for t in ActivitiesTests DropTests StatsTests LightTests RecentTests NotesTests QuickShareTests SpacesTests ShelfTests SecondPlayerTests GlassTests; do
   mkdir -p "$TEST_DIR/$t"
   cp "tests/$t.swift" "$TEST_DIR/$t/main.swift"
   echo "==> $t"

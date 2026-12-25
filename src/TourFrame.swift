@@ -114,7 +114,7 @@ struct TourFrame: View {
             .position(x: 256, y: max(18, h) / 2)
     }
 
-    private static let tabs: [(symbol: String, name: String)] = [("play.fill", "Now Playing"), ("calendar", "Today"), ("timer", "Focus"), ("square.grid.2x2.fill", "Spaces"), ("tray.fill", "Shelf"), ("paperplane.fill", "Drop"), ("arrow.uturn.backward", "Undo")]
+    private static let tabs: [(symbol: String, name: String)] = [("play.fill", "Now Playing"), ("calendar", "Today"), ("timer", "Focus"), ("square.grid.2x2.fill", "Desktops"), ("tray.fill", "Shelf"), ("paperplane.fill", "Drop"), ("arrow.uturn.backward", "Undo")]
 
     /// The row of tabs along the top, with one of them open.
     private func card<V: View>(_ tab: Int, battery: Bool = false, @ViewBuilder _ inside: () -> V) -> some View {

@@ -31,6 +31,7 @@ for ARCH in arm64 x86_64; do
   swiftc -O -swift-version 5 -module-name Veylit \
     -target "$ARCH-apple-macosx14.0" \
     -o "$BUILD/Veylit-$ARCH" "$ROOT"/src/*.swift
+  strip -STx "$BUILD/Veylit-$ARCH"   # debug names only; takes about 2 MB off the download
 done
 lipo -create "$BUILD/Veylit-arm64" "$BUILD/Veylit-x86_64" -output "$APP/Contents/MacOS/Veylit"
 

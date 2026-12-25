@@ -1,15 +1,27 @@
 # Changelog
 
-## Unreleased
+## 2.5.0
 
 **New**
 - **Drop sends to Android phones** using Android's built-in **Quick Share**, with nothing to install.
   Choose *Android phone*, scan the code with the phone's camera, and the files go over by themselves.
   A phone on its Quick Share › Receive screen also shows up by name; it asks first, and both screens
-  show the same PIN.
-- Folders arrive on Android as real folders. PCs still get a .zip.
-- "Sent" appears only once the phone confirms it has everything.
+  show the same PIN. Folders arrive as real folders, and "Sent" appears only once the phone confirms.
+- **Desktops**: see your desktops in the island and drop a window on the notch to move it to another
+  one. Off until you turn it on in Settings › Island.
+- **Touch ID** can lock your clipboard history and your notes.
+- **Spotify and your browser together**: when both are playing, each gets its own row.
+- **Google Calendar**: a button in Settings › Today & Alerts takes you to the right place to add it.
+- **A new welcome tour** that shows each thing happening, and lets you start Veylit at login.
+- **Compact size** for a smaller island.
+
+**Better**
+- The Shelf keeps its own copy of screenshots and other temporary files, so they don't vanish.
 - Help and settings cover Android next to Windows 11 and 10.
+
+**Fixed**
+- Shortcuts work whatever app is in front, full-screen apps too.
+- Album art shows for more players, and glass shows correctly on macOS 26 and later.
 
 ## 2.4.0
 

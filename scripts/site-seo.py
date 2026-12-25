@@ -4,16 +4,20 @@
 Run it after changing anything in site/ or cutting a release:
     python3 scripts/site-seo.py
 
-- Every *.html page in site/ is picked up (index.html is "/"), plus llms.txt,
-  llms-full.txt and every llm-content/*.md file, so a new page needs no edit here.
+- site/release.js holds the version and download size. This script copies them
+  into the pages, the JSON-LD and the llms files, and stops if the version there
+  doesn't match assets/Info.plist.
+- Every *.html page in site/ is picked up (index.html is "/"), every folder with
+  an index.html, plus llms.txt, llms-full.txt and llm-content/*.md, so a new
+  page needs no edit here.
+- The FAQ in the JSON-LD is written from the questions on the page itself.
 - A page with <meta name="robots" content="noindex"> is left out.
 - lastmod comes from the file's last git commit, else its modified time.
 - Images and videos hosted on the site (media/...) are listed for each page.
-- softwareVersion in the JSON-LD and "Current version" in llms.txt are set
-  from assets/Info.plist, so they never go stale after a release.
 """
 import datetime
 import html
+import json
 import os
 import plistlib
 import re
@@ -100,6 +104,10 @@ def entries():
             loc = f"{BASE}/" if kind == "home" else f"{BASE}/{name}"
             images, videos = media_for(text)
             out.append((loc, path, kind, images, videos))
+        elif os.path.isfile(os.path.join(path, "index.html")):
+            path = os.path.join(path, "index.html")
+            images, videos = media_for(open(path, encoding="utf-8").read())
+            out.append((f"{BASE}/{name}", path, "page", images, videos))
         elif name in ("llms.txt", "llms-full.txt"):
             out.append((f"{BASE}/{name}", path, "llms", [], []))
     folder = os.path.join(SITE, "llm-content")
@@ -149,25 +157,61 @@ def build_sitemap():
     return rows
 
 
-def stamp_version():
+def release():
+    """Version and size from site/release.js, the one place they are written."""
+    text = open(os.path.join(SITE, "release.js"), encoding="utf-8").read()
+    get = lambda key: re.search(rf'^  {key}: "([^"]+)"', text, re.M).group(1)
+    version, size = get("version"), get("size")
     with open(os.path.join(ROOT, "assets", "Info.plist"), "rb") as f:
-        version = plistlib.load(f)["CFBundleShortVersionString"]
+        app = plistlib.load(f)["CFBundleShortVersionString"]
+    if re.sub(r"\.0$", "", app) != version:
+        sys.exit(f"The app is {app} (assets/Info.plist) but site/release.js says {version}. Make them match first.")
+    return app, version, size
+
+
+def faq_schema(page):
+    """The FAQ search engines read, taken from the FAQ on the page so the two can't drift."""
+    plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+    return [{"@type": "Question", "name": plain(q), "acceptedAnswer": {"@type": "Answer", "text": plain(a)}}
+            for q, a in re.findall(r"<summary>(.*?)</summary>\s*<p>(.*?)</p>", page, re.S)]
+
+
+def stamp():
+    app, version, size = release()
     changed = []
-    for name, pattern, repl in [
-        ("index.html", r'"softwareVersion": "[^"]*"', f'"softwareVersion": "{version}"'),
-        ("llms.txt", r"Current version: [0-9.]+\.", f"Current version: {version}."),
-    ]:
-        path = os.path.join(SITE, name)
-        text = open(path, encoding="utf-8").read()
-        new = re.sub(pattern, repl, text)
-        if new != text:
-            open(path, "w", encoding="utf-8").write(new)
+
+    def write(name, new, old):
+        if new != old:
+            open(os.path.join(SITE, name), "w", encoding="utf-8").write(new)
             changed.append(name)
-    return version, changed
+
+    for name in ("index.html", "send-files-mac-to-windows/index.html"):
+        old = new = open(os.path.join(SITE, name), encoding="utf-8").read()
+        new = re.sub(r'(data-v="version">)[^<]*', rf"\g<1>{version}", new)
+        new = re.sub(r'(data-v="size">)[^<]*', rf"\g<1>{size}", new)
+
+        def schema(m):
+            blocks = json.loads(m.group(2))
+            for b in blocks:
+                if b["@type"] == "SoftwareApplication":
+                    b["softwareVersion"], b["fileSize"] = app, size.replace(" ", "")
+                if b["@type"] == "FAQPage":
+                    b["mainEntity"] = faq_schema(new)
+            return m.group(1) + json.dumps(blocks, ensure_ascii=False, indent=1) + m.group(3)
+
+        new = re.sub(r'(<script type="application/ld\+json">\n)(.*?)(\n</script>)', schema, new, flags=re.S)
+        write(name, new, old)
+    for name, pattern, repl in [
+        ("llms.txt", r"Current version: [0-9.]+\.", f"Current version: {app}."),
+        ("llms-full.txt", r"About [0-9.]+ MB\.", f"About {size}."),
+    ]:
+        old = open(os.path.join(SITE, name), encoding="utf-8").read()
+        write(name, re.sub(pattern, repl, old), old)
+    return app, changed
 
 
 if __name__ == "__main__":
-    version, changed = stamp_version()
+    version, changed = stamp()
     rows = build_sitemap()
     print(f"version {version}" + (f" (updated {', '.join(changed)})" if changed else ""))
     print(f"sitemap.xml: {len(rows)} URLs")

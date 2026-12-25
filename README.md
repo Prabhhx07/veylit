@@ -63,7 +63,7 @@ turn this off or check by hand in **Settings › About**.
 | | |
 |---|---|
 | **Now Playing** | Album art with the source app's badge (Spotify, Music, Chrome, VLC…), a live waveform tinted to the artwork, scrubbing, volume, and a Control Center-style output picker. Two-finger swipe to skip. |
-| **Today** | Your next meeting with a countdown and a one-click **Join** (Zoom, Meet, Teams, Webex), iPhone Live Activities, alarms and the latest alert, all in one place. |
+| **Today** | Your next meeting, from any calendar on your Mac (Google Calendar too), with a countdown and a one-click **Join** (Zoom, Meet, Teams, Webex), iPhone Live Activities, alarms and the latest alert, all in one place. |
 | **iPhone Live Activities** | Rides, deliveries and scores that macOS shows from your iPhone appear in the island. Shortcuts can push their own with `veylit://activity`. |
 | **AirPods & Bluetooth** | Connect your AirPods and the island shows left, right and case battery rings. Click the battery for every device, with one-click connect. |
 | **Clipboard history** | ⌃⌥V opens everything you copied in the last 24 hours (or 7 days): rest the pointer on a copy to see it in full, click to copy it again. Videos play, websites show their first screen, files and colours open up. Type to search, ↩ to paste, ⌘P to pin. Drag the window anywhere; click outside to close it. |
@@ -72,7 +72,7 @@ turn this off or check by hand in **Settings › About**.
 | **Lock Screen** | A glass now-playing card on the lock screen with play/pause and skip, or your focus timer or alarm when nothing's playing. |
 | **Focus** | 15/25/50-minute or custom sessions with a progress ring in the menu bar, pause, +5 min, and optional keep-awake. |
 | **Drop** | Send files to Windows PCs and Android phones with nothing to install on them. Veylit speaks Windows' built-in Nearby sharing and Android's built-in Quick Share. Drag files to the island, let go on **Drop**, then pick the PC, or choose **Android phone** and scan the code with its camera. Encrypted, straight over your network (or Bluetooth to a PC), with live speed and progress in the island. Also: download links with a QR code for any browser, and Bluetooth file transfer to paired PCs. [How it works](docs/VEYLIT-DROP.md). |
-| **Spaces** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Island. |
+| **Desktops** | Your desktops as a grid, with the windows on each and, if you like, a small picture. Click one to go there, or drag a window to the notch and hold it over a desktop to take it along. Off until you turn it on in Settings › Island. |
 | **Shelf** | Drop files on the island and pick them up anywhere. Preview, open, AirDrop. Originals never move. |
 | **Floating note** | ⌃⌥N opens a small note over anything, full-screen apps too. Type or paste a picture. It can save to Apple Notes, and a side panel opens your existing notes. |
 | **HUDs** | Volume, brightness and charging appear in the island as they change. |
@@ -123,7 +123,17 @@ updater with an Ed25519 key (`scripts/sign_update.swift`); its public half is in
 2. `./scripts/test.sh && ./scripts/build.sh` (makes `Veylit.dmg` and `Veylit.dmg.sig`).
 3. `gh release create vX.Y.Z Veylit.dmg Veylit.dmg.sig --title "…" --notes "…"`. Existing installs pick it up within a day.
 4. In [code-savan/homebrew-tap](https://github.com/code-savan/homebrew-tap), update `version` and `sha256` (`shasum -a 256 Veylit.dmg`) in `Casks/veylit.rb`.
-5. `python3 scripts/site-seo.py` stamps the new version into the site and rebuilds `site/sitemap.xml` (run it after any change in `site/` too).
+5. Set the version, news line and features in `site/release.js`, then run `python3 scripts/site-seo.py`. Every page reads that one file.
+
+### The website
+
+`site/` is plain HTML with no build step. `site/release.js` holds the version, the download size, the news
+line at the top and the feature card behind the version number. After any change in `site/`, run
+`python3 scripts/site-seo.py`: it copies the version into the parts search engines read, builds the FAQ data
+from the FAQ on the page, and rebuilds `site/sitemap.xml`. It stops if the app and the site disagree on the version.
+
+The clips in `site/media/features/` are the welcome tour's own scenes, drawn by the app: a debug build writes
+their frames with `veylit://tourframes` (see `src/TourFrame.swift`), and ffmpeg turns those into video.
 
 ### Source map
 
@@ -137,7 +147,7 @@ updater with an Ed25519 key (`scripts/sign_update.swift`); its public half is in
 | `src/Devices.swift` | AirPods and Bluetooth devices, battery rings, Devices card |
 | `src/Clipboard.swift`, `ClipboardBoard.swift` | Clipboard history, its window and keyboard handling |
 | `src/Notes.swift`, `NoteWindow.swift` | Floating notes, saving to Apple Notes, the note window |
-| `src/Spaces.swift`, `SpaceMap.swift`, `SpacePictures.swift`, `WindowDrag.swift` | The Spaces tab: reading and changing desktops, its card, pictures, carrying windows |
+| `src/Spaces.swift`, `SpaceMap.swift`, `SpacePictures.swift`, `WindowDrag.swift` | The Desktops tab: reading and changing desktops, its card, pictures, carrying windows |
 | `src/Privacy.swift` | Automatic privacy mode |
 | `src/IPhoneActivities.swift` | iPhone Live Activities bridge |
 | `src/AudioOutputs.swift` | Output device list and switching |

@@ -19,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.4.0</string>
+	<string>2.5.0</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -32,7 +32,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>240</string>
+	<string>250</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
@@ -45,12 +45,16 @@
 	<string>Veylit controls what's playing from the island, saves your notes to the Notes app if you connect it, and asks Finder to put a file back when you undo moving it to the Trash.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Veylit shows your AirPods and other Bluetooth devices when they connect, and finds nearby PCs to send files to with Drop.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Veylit Drop finds PCs and phones on your network and sends files straight to them. Nothing goes through the internet.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_FC9F5ED42C8A._tcp</string>
 	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Veylit shows your next meeting in the island, with a one-click Join button.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Veylit Drop finds PCs and phones on your network and sends files straight to them. Nothing goes through the internet.</string>
 	<key>NSServices</key>
 	<array>
 		<dict>
@@ -69,9 +73,5 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Veylit shows your next meeting in the island, with a one-click Join button.</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
 </dict>
 </plist>
