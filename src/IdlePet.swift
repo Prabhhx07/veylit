@@ -3,13 +3,14 @@ import SwiftUI
 /// A small pet for an island with nothing to show. It sits beside the notch, now and then
 /// walks behind it to the other side, and naps. It only redraws often while walking.
 struct IdlePet: View {
-    fileprivate enum Pose { case sit, blink, stepA, stepB, nap }
     @State private var pose = Pose.sit
     @State private var right = false       // which side of the notch it's on
     @State private var x: CGFloat?         // set only while walking
     @State private var flipped = false
     @State private var lift: CGFloat = 0       // height off the ground while jumping
     @State private var squash: CGFloat = 1     // below 1 when crouching or landing
+    @State private var cheer = 0               // bumped to interrupt and jump
+    @State private var hops = 0
 
     private static let size = CGSize(width: 32, height: 20)
 
@@ -23,27 +24,32 @@ struct IdlePet: View {
                 .offset(y: -lift)
                 .offset(x: x ?? (right ? end : left),
                         y: x == nil ? (geo.size.height - Self.size.height) / 2 : geo.size.height - Self.size.height - 2)
-                .task(id: geo.size.width) { await live(left: left, end: end) }
+                .task(id: "\(geo.size.width)/\(cheer)") { await live(left: left, end: end) }
         }
         .onDisappear { IslandModel.shared.petWalking = false }
+        .onChange(of: SystemModel.shared.plugged) { _, plugged in if plugged { hops = 2; cheer += 1 } }
+        .onChange(of: IslandModel.shared.hovering) { _, over in if over { hops = 1; cheer += 1 } }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private var sprite: some View {
-        let kind = IslandModel.shared.petKind
-        let art = kind == "dog" ? Self.dog : kind == "bunny" ? Self.bunny : Self.cat
-        let shapes = art[pose] ?? []
-        return Canvas { g, _ in
-            if kind == "bunny" { g.translateBy(x: 3, y: 3); g.scaleBy(x: 0.82, y: 0.82) }
-            for shape in shapes { shape.draw(in: g) }
-        }
-    }
+    private var sprite: some View { PetSprite(pose: pose) }
 
     private func live(left: CGFloat, end: CGFloat) async {
         x = nil; pose = .sit; flipped = right; lift = 0; squash = 1
         walking(false)
         guard !Motion.reduceMotion else { return }
+        if hops > 0 {
+            walking(true)
+            x = right ? end : left
+            if await rest(0.1) == false { return }
+            while hops > 0 {
+                hops -= 1
+                if await jump() == false { return }
+            }
+            x = nil
+            walking(false)
+        }
         while !Task.isCancelled {
             for _ in 0..<Int.random(in: 2...4) {
                 if await rest(.random(in: 2...4)) == false { return }
@@ -51,7 +57,8 @@ struct IdlePet: View {
                 if await rest(0.15) == false { return }
                 pose = .sit
             }
-            switch Int.random(in: 0..<7) {
+            // Late at night or on a low battery it mostly sleeps.
+            switch drowsy && Int.random(in: 0..<3) > 0 ? 0 : Int.random(in: 0..<7) {
             case 0:
                 pose = .nap
                 if await rest(.random(in: 10...20)) == false { return }
@@ -88,6 +95,11 @@ struct IdlePet: View {
         }
     }
 
+    private var drowsy: Bool {
+        let power = SystemModel.shared, hour = Calendar.current.component(.hour, from: Date())
+        return hour >= 23 || hour < 7 || (power.hasBattery && !power.plugged && power.batteryLevel <= 20)
+    }
+
     /// Crouch, spring up, land with a little squash.
     private func jump() async -> Bool {
         withAnimation(.easeOut(duration: 0.14)) { squash = 0.72 }
@@ -111,6 +123,47 @@ struct IdlePet: View {
     private func rest(_ seconds: Double) async -> Bool {
         try? await Task.sleep(for: .seconds(seconds))
         return !Task.isCancelled
+    }
+}
+
+/// One piece of a pet, in points on a 32 by 20 canvas.
+private enum CatShape {
+    case oval(CGFloat, CGFloat, CGFloat, CGFloat, UInt)
+    case triangle((CGFloat, CGFloat), (CGFloat, CGFloat), (CGFloat, CGFloat), UInt)
+    case stroke((CGFloat, CGFloat), (CGFloat, CGFloat), (CGFloat, CGFloat), CGFloat, UInt)
+
+    func draw(in g: GraphicsContext) {
+        func point(_ p: (CGFloat, CGFloat)) -> CGPoint { CGPoint(x: p.0, y: p.1) }
+        func color(_ hex: UInt) -> GraphicsContext.Shading {
+            .color(Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255,
+                         blue: Double(hex & 255) / 255))
+        }
+        switch self {
+        case let .oval(x, y, w, h, c):
+            g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h)), with: color(c))
+        case let .triangle(a, b, c, fill):
+            g.fill(Path { $0.addLines([point(a), point(b), point(c)]); $0.closeSubpath() }, with: color(fill))
+        case let .stroke(a, control, b, width, c):
+            g.stroke(Path { $0.move(to: point(a)); $0.addQuadCurve(to: point(b), control: point(control)) },
+                     with: color(c), style: StrokeStyle(lineWidth: width, lineCap: .round))
+        }
+    }
+}
+
+private enum Pose { case sit, blink, stepA, stepB, nap }
+
+private struct PetSprite: View {
+    let pose: Pose
+
+    var body: some View {
+        let kind = IslandModel.shared.petKind
+        let art = kind == "dog" ? Self.dog : kind == "bunny" ? Self.bunny : Self.cat
+        let shapes = art[pose] ?? []
+        Canvas { g, _ in
+            if kind == "bunny" { g.translateBy(x: 3, y: 3); g.scaleBy(x: 0.82, y: 0.82) }
+            for shape in shapes { shape.draw(in: g) }
+        }
+        .frame(width: 32, height: 20)
     }
 
     private static let cat: [Pose: [CatShape]] = [
@@ -485,26 +538,43 @@ struct IdlePet: View {
     ]
 }
 
-/// One piece of a pet, in points on a 32 by 20 canvas.
-private enum CatShape {
-    case oval(CGFloat, CGFloat, CGFloat, CGFloat, UInt)
-    case triangle((CGFloat, CGFloat), (CGFloat, CGFloat), (CGFloat, CGFloat), UInt)
-    case stroke((CGFloat, CGFloat), (CGFloat, CGFloat), (CGFloat, CGFloat), CGFloat, UInt)
+/// A tiny pet that bobs beside the cover art while music plays.
+struct PetDancer: View {
+    @State private var beat = 0
 
-    func draw(in g: GraphicsContext) {
-        func point(_ p: (CGFloat, CGFloat)) -> CGPoint { CGPoint(x: p.0, y: p.1) }
-        func color(_ hex: UInt) -> GraphicsContext.Shading {
-            .color(Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255,
-                         blue: Double(hex & 255) / 255))
-        }
-        switch self {
-        case let .oval(x, y, w, h, c):
-            g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h)), with: color(c))
-        case let .triangle(a, b, c, fill):
-            g.fill(Path { $0.addLines([point(a), point(b), point(c)]); $0.closeSubpath() }, with: color(fill))
-        case let .stroke(a, control, b, width, c):
-            g.stroke(Path { $0.move(to: point(a)); $0.addQuadCurve(to: point(b), control: point(control)) },
-                     with: color(c), style: StrokeStyle(lineWidth: width, lineCap: .round))
-        }
+    var body: some View {
+        let playing = MediaModel.shared.playing
+        PetSprite(pose: !playing ? .sit : beat % 2 == 0 ? .stepA : .stepB)
+            .scaleEffect(x: beat / 4 % 2 == 0 ? 1 : -1)
+            .offset(y: playing && beat % 2 == 1 ? -3 : 0)
+            .scaleEffect(0.68)
+            .frame(width: 22, height: 16)
+            .accessibilityHidden(true)
+            .task(id: playing) {
+                guard playing, !Motion.reduceMotion else { return }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(0.45))
+                    withAnimation(.easeInOut(duration: 0.2)) { beat += 1 }
+                }
+            }
+    }
+}
+
+/// Peeks out under the island and pounces while a file is being dragged onto it.
+struct PetPounce: View {
+    @State private var up = false
+
+    var body: some View {
+        PetSprite(pose: up ? .stepA : .sit)
+            .offset(y: up ? -7 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task {
+                guard !Motion.reduceMotion else { return }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(up ? 0.22 : 0.5))
+                    withAnimation(.easeOut(duration: 0.2)) { up.toggle() }
+                }
+            }
     }
 }

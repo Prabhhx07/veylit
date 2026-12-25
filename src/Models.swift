@@ -197,7 +197,8 @@ final class IslandModel {
         switch kind {
         case .idle: return idlePet ? 42 : 0
         case .privacy: return geometry.hasNotch ? 30 : 0
-        case .media, .shelf: return 36
+        case .media: return idlePet ? 60 : 36      // room for the dancing pet
+        case .shelf: return 36
         case .meeting: return 52
         case .alarm: return 42
         case .hud: return 60

@@ -39,6 +39,9 @@ struct IslandView: View {
         .background { surface(shape, mode: mode) }
         .clipShape(shape)
         .overlay { rim(shape, mode: mode) }
+        .overlay(alignment: .bottomLeading) {
+            if model.idlePet && model.dropTargeted { PetPounce().offset(x: 28, y: 20) }
+        }
         .shadow(color: .black.opacity(shadowOpacity(mode)), radius: mode == .compact ? 8 : 26, y: mode == .compact ? 3 : 12)
         .scaleEffect(model.hovering && mode == .compact && !Motion.reduceMotion ? 1.06 : 1, anchor: .top)
         .offset(x: model.nudge)
@@ -120,11 +123,14 @@ struct CompactContent: View {
         let media = MediaModel.shared
         switch kind {
         case .media:
-            // The cover says what's playing; the app icon stands in when there's no real artwork.
-            if let art = media.artwork, !media.artworkIsIcon {
-                ArtworkView(image: art, size: 18, radius: 4.5, badge: false).transition(pop)
-            } else {
-                AppIconView(icon: media.appIcon, fallback: media.artwork, size: 17).transition(pop)
+            HStack(spacing: 4) {
+                // The cover says what's playing; the app icon stands in when there's no real artwork.
+                if let art = media.artwork, !media.artworkIsIcon {
+                    ArtworkView(image: art, size: 18, radius: 4.5, badge: false).transition(pop)
+                } else {
+                    AppIconView(icon: media.appIcon, fallback: media.artwork, size: 17).transition(pop)
+                }
+                if IslandModel.shared.idlePet { PetDancer() }
             }
         case .hud:
             Image(systemName: hudSymbol, variableValue: IslandModel.shared.hud == .volume ? IslandModel.shared.hudValue : nil).font(.system(size: 12, weight: .semibold))
