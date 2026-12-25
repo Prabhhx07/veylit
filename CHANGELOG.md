@@ -21,6 +21,7 @@
 
 **Fixed**
 - Shortcuts work whatever app is in front, full-screen apps too.
+- After a crash or force quit, Veylit clears the small music helper that was left running.
 - Album art shows for more players, and glass shows correctly on macOS 26 and later.
 
 ## 2.4.0

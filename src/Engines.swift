@@ -45,7 +45,18 @@ final class MediaEngine: @unchecked Sendable {
             Task { @MainActor in MediaModel.shared.error = "The media helper is missing. Reinstall Veylit." }
             return
         }
-        queue.async { self.startStream(); self.refresh() }
+        queue.async { self.clearAbandonedHelpers(); self.startStream(); self.refresh() }
+    }
+
+    /// A crash or force quit leaves the last helper running with nobody listening.
+    /// Ends only this copy of Veylit's own, and only ones whose app is gone (parent 1).
+    private func clearAbandonedHelpers() {
+        guard let scriptPath else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        p.arguments = ["-P", "1", "-f", NSRegularExpression.escapedPattern(for: scriptPath)]
+        p.standardError = FileHandle.nullDevice
+        do { try p.run(); p.waitUntilExit() } catch {}
     }
 
     private func startStream() {
