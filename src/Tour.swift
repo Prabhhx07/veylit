@@ -1,4 +1,5 @@
-// The first-run tour: four short steps, each with one thing to try for real.
+// The first-run tour: six cards at most. Each one shows its feature moving, and
+// has one thing to try for real or one thing to switch on.
 
 import AppKit
 import SwiftUI
@@ -6,10 +7,11 @@ import SwiftUI
 @MainActor
 enum Tour {
     private static var window: NSWindow?
+    fileprivate static let size = CGSize(width: 520, height: 500)
 
     static func show() {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 380), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             w.title = "Welcome to Veylit"
             w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
             w.isMovableByWindowBackground = true
@@ -23,13 +25,13 @@ enum Tour {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    static func close() { window?.close() }
+    static func close() { window?.close(); window?.contentView = nil }
 
-    /// Debug helper: render one step to a PNG.
-    static func snapshot(to path: String, step: Int) {
-        let host = NSHostingView(rootView: TourView(step: step))
+    /// Debug helper: render one step to a PNG, `after` seconds into its animation.
+    static func snapshot(to path: String, step: Int, after: Double = 1.6, scene: TourScene? = nil) {
+        let host = NSHostingView(rootView: TourView(step: step, playing: scene ?? .music))
         window?.contentView = host
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + after) {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
@@ -37,62 +39,181 @@ enum Tour {
     }
 }
 
-private struct TourStep {
-    let symbol: String, title: String, detail: String, action: String
-    let run: @MainActor () -> Void
+struct TourStep {
+    enum Extra { case button(String, @MainActor () -> Void), desktops, start, everything }
+    let scene: TourScene, title: String, detail: String, extra: Extra
 
     @MainActor static let all: [TourStep] = [
-        TourStep(symbol: "macbook", title: "Meet the notch", detail: "Rest the pointer at the top of the screen, or press ⌃⌥Space. The ? inside lists every shortcut. Your music, next meeting, timers and files live there.", action: "Open It") {
-            IslandController.shared?.open(IslandModel.shared.tab)
-        },
-        TourStep(symbol: "doc.on.clipboard", title: "Everything you copied", detail: "⌃⌥V shows your copies from the last 24 hours, only on this Mac. And if you close an app or move a file by mistake, ⌃⌥Z brings it back.", action: "Show Clipboard") {
-            ClipboardController.shared.show()
-        },
-        TourStep(symbol: "square.and.pencil", title: "A note, anywhere", detail: "⌃⌥N floats a note over whatever you're doing. Type, or paste a picture. The pencil in the island opens it too, and it can save to your Notes app.", action: "Open a Note") {
-            NoteWindow.shared.show()
-        },
-        TourStep(symbol: "paperplane.fill", title: "Send to a PC or Android phone", detail: "Drag a file onto the notch and pick the PC, or scan the code with the phone. Nothing to install on the other side.", action: "Show Drop") {
-            IslandController.shared?.open(.drop)
-        },
-        TourStep(symbol: "light.max", title: "Light that reacts", detail: "Plug in, or wake your Mac, and the screen answers. Pick a style in Settings, under Island.", action: "Play It") {
-            LivingLight.shared.previewPower()
-        },
+        TourStep(scene: .music, title: "Your notch does things now",
+                 detail: "Rest the pointer at the top of the screen, or press ⌃⌥Space. Music, meetings, timers and files live there.",
+                 extra: .button("Open It") { IslandController.shared?.open(IslandModel.shared.tab) }),
+        TourStep(scene: .send, title: "Send to Windows and Android",
+                 detail: "Drag files onto the notch and pick a PC, or scan the code with a phone. Nothing to install on the other side.",
+                 extra: .button("Show Drop") { IslandController.shared?.open(.drop) }),
+        TourStep(scene: .copies, title: "Nothing gets lost",
+                 detail: "⌃⌥V shows what you copied today. ⌃⌥Z brings back an app you closed or a file you moved. ⌃⌥N opens a note over anything.",
+                 extra: .button("Show Clipboard") { ClipboardController.shared.show() }),
+        TourStep(scene: .desktops, title: "Move windows between desktops",
+                 detail: "Drag a window to the notch and drop it on another desktop.",
+                 extra: .desktops),
+        TourStep(scene: .login, title: "There when your Mac wakes up",
+                 detail: "Two small choices. You can change both in Settings.",
+                 extra: .start),
+        TourStep(scene: .music, title: "And all of this is in there", detail: "", extra: .everything),
     ]
 }
 
 private struct TourView: View {
     @State var step = 0
+    @State var playing: TourScene = .music
+    @State private var forward = true
     var body: some View {
         let steps = TourStep.all, s = steps[min(step, steps.count - 1)], last = step == steps.count - 1
-        VStack(spacing: 14) {
-            Spacer(minLength: 0)
-            VStack(spacing: 14) {
-                Image(systemName: s.symbol).font(.system(size: 34, weight: .medium)).foregroundStyle(.white)
-                    .frame(width: 84, height: 84)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(white: 0.1)))
-                    .accessibilityHidden(true)
-                Text(s.title).font(.system(size: 22, weight: .bold))
-                Text(s.detail).font(.system(size: 13.5)).lineSpacing(2).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).frame(width: 320, height: 76, alignment: .top)
-                Button(s.action) { s.run() }.buttonStyle(.bordered).controlSize(.large)
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                TourStage(scene: last ? playing : s.scene)
+                Text(s.title).font(.system(size: 22, weight: .bold)).padding(.top, 20)
+                if last { Everything(playing: $playing).padding(.top, 14) }
+                else {
+                    Text(s.detail).font(.system(size: 13.5)).lineSpacing(2).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).frame(width: 400).fixedSize(horizontal: false, vertical: true).padding(.top, 7)
+                    extra(s.extra).padding(.top, 16)
+                }
             }
             .id(step)
-            .transition(.opacity.combined(with: .offset(x: 14)))
+            .transition(Motion.reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .offset(x: forward ? 24 : -24)), removal: .opacity.combined(with: .offset(x: forward ? -24 : 24))))
             Spacer(minLength: 0)
             HStack {
                 HStack(spacing: 6) {
-                    ForEach(steps.indices, id: \.self) { i in Capsule().fill(Color.primary.opacity(i == step ? 0.7 : 0.18)).frame(width: i == step ? 16 : 6, height: 6) }
+                    ForEach(steps.indices, id: \.self) { i in
+                        Capsule().fill(Color.primary.opacity(i == step ? 0.7 : 0.18)).frame(width: i == step ? 16 : 6, height: 6)
+                    }
                 }
                 .accessibilityElement().accessibilityLabel("Step \(step + 1) of \(steps.count)")
                 Spacer()
-                if !last { Button("Skip") { Tour.close() }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.trailing, 8) }
-                Button(last ? "Done" : "Next") {
-                    if last { Tour.close() } else { withAnimation(Motion.pick(Motion.morph)) { step += 1 } }
-                }
-                .keyboardShortcut(.defaultAction)
+                if step > 0 { Button("Back") { go(-1) }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.trailing, 8) }
+                else { Button("Skip") { Tour.close() }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.trailing, 8) }
+                Button(last ? "Start Using Veylit" : "Next") { if last { Tour.close() } else { go(1) } }
+                    .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
-        .frame(width: 440, height: 380)
+        .padding(EdgeInsets(top: 38, leading: 24, bottom: 20, trailing: 24))
+        .frame(width: Tour.size.width, height: Tour.size.height)
+        .ignoresSafeArea()
+    }
+
+    private func go(_ by: Int) {
+        forward = by > 0
+        withAnimation(Motion.pick(Motion.morph)) { step += by }
+    }
+
+    @ViewBuilder private func extra(_ e: TourStep.Extra) -> some View {
+        switch e {
+        case .button(let name, let run): Button(name) { run() }.buttonStyle(.bordered).controlSize(.large)
+        case .desktops: DesktopsChoice()
+        case .start: StartChoices()
+        case .everything: EmptyView()
+        }
+    }
+}
+
+/// Says plainly whether the tab is on, and what turning it on means.
+private struct DesktopsChoice: View {
+    @AppStorage("spacesTab") private var on = false
+    var body: some View {
+        VStack(spacing: 8) {
+            ChoiceRow(symbol: "square.grid.2x2.fill", title: on ? "Desktops is on" : "Desktops is off",
+                      detail: on ? "Veylit notices when you drag, so it can catch the window." : "Veylit isn't listening for anything. Turn it on if you want it.") {
+                Toggle("Desktops", isOn: $on).labelsHidden().toggleStyle(.switch)
+                    .onChange(of: on) { _, now in
+                        if !now, IslandModel.shared.tab == .spaces { IslandModel.shared.tab = .media }
+                        WindowDrag.shared.sync()
+                    }
+            }
+        }
+    }
+}
+
+private struct StartChoices: View {
+    @State private var login = P.launchAtLogin
+    @State private var lock = Unlock.Place.clips.on
+    var body: some View {
+        VStack(spacing: 8) {
+            ChoiceRow(symbol: "power", title: "Start with my Mac", detail: "So the notch is never just a notch.") {
+                Toggle("Start with my Mac", isOn: $login).labelsHidden().toggleStyle(.switch)
+                    .onChange(of: login) { _, now in
+                        guard now != P.launchAtLogin else { return }
+                        AppDelegate.shared?.syncLaunchAtLogin(now)
+                        login = P.launchAtLogin
+                    }
+            }
+            ChoiceRow(symbol: "touchid", title: "Lock my copies", detail: "Touch ID or your password before clipboard history opens.") {
+                Toggle("Lock my copies", isOn: $lock).labelsHidden().toggleStyle(.switch)
+                    .onChange(of: lock) { _, now in
+                        guard now != Unlock.Place.clips.on else { return }
+                        Unlock.shared.set(.clips, on: now) { _ in lock = Unlock.Place.clips.on }
+                    }
+            }
+        }
+    }
+}
+
+private struct ChoiceRow<Control: View>: View {
+    let symbol: String, title: String, detail: String
+    @ViewBuilder let control: Control
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).frame(width: 24).foregroundStyle(.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(detail).font(.system(size: 11.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            control
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9).frame(width: 412)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
+    }
+}
+
+/// Everything Veylit does, playing one after another. Pointing at one plays it.
+private struct Everything: View {
+    @Binding var playing: TourScene
+    @State private var chosen = false
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(playing.detail).font(.system(size: 13.5)).foregroundStyle(.secondary).contentTransition(.opacity).lineLimit(1)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
+                ForEach(TourScene.everything) { one in
+                    Button { pick(one) } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: one.symbol).font(.system(size: 14, weight: .semibold)).frame(height: 17)
+                            Text(one.name).font(.system(size: 10, weight: .medium))
+                        }
+                        .foregroundStyle(playing == one ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                        .frame(maxWidth: .infinity).frame(height: 46)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(playing == one ? 0.14 : 0.05)))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { if $0 { pick(one) } }
+                    .accessibilityLabel("\(one.name). \(one.detail)")
+                }
+            }
+        }
+        .task {
+            guard !Motion.reduceMotion else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(2.6)) } catch { return }
+                if chosen { chosen = false; continue }     // stay a little longer on one they picked
+                let all = TourScene.everything, i = all.firstIndex(of: playing) ?? 0
+                withAnimation(Motion.snappy) { playing = all[(i + 1) % all.count] }
+            }
+        }
+    }
+    private func pick(_ one: TourScene) {
+        chosen = true
+        guard one != playing else { return }
+        withAnimation(Motion.pick(Motion.snappy)) { playing = one }
     }
 }

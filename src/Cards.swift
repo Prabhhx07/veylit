@@ -61,6 +61,9 @@ struct MediaCard: View {
                 }
                 ScrubberRow()
                 ControlsRow()
+                if let other = SecondPlayer.shared.shown {
+                    SecondPlayerRow(track: other).transition(.opacity.combined(with: .offset(y: 6)))
+                }
             }
         }
     }

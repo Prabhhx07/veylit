@@ -40,7 +40,12 @@ final class NoteWindow {
 
     var isKey: Bool { panel?.isVisible == true && panel?.isKeyWindow == true }
 
-    func toggle() { panel?.isVisible == true ? (isKey ? hide() : focus()) : show() }
+    /// Fading out. A press during that time brings the note straight back.
+    private var leaving = false
+
+    /// Puts the note away only when it's in front of you and being typed in. Anything else, such as a
+    /// note left on another desktop or behind a full screen app, brings it to you.
+    func toggle() { isKey && !leaving && panel?.inSight == true ? hide() : show() }
 
     private func focus() { panel?.orderFrontRegardless(); panel?.makeKey(); panel?.makeFirstResponder(text) }
 
@@ -51,7 +56,10 @@ final class NoteWindow {
         if panel == nil { make() }
         guard let panel else { return }
         Tips.used("note")
-        if !panel.isVisible {
+        let back = leaving
+        leaving = false
+        if back { focus(); panel.animator().alphaValue = 1 }
+        else if !panel.isVisible {
             let fresh = !resume && (P.defaults.string(forKey: "notesStart") ?? "new") == "new" && Date().timeIntervalSince(hidden) > 300
             if fresh, !NoteHTML.blank(m.current.lines) { m.new() } else { Task { await m.catchUp() } }
             if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame.insetBy(dx: 60, dy: 60)) }) { place(panel) }
@@ -63,10 +71,13 @@ final class NoteWindow {
     }
 
     func hide() {
-        guard let panel, panel.isVisible else { return }
+        guard let panel, panel.isVisible, !leaving else { return }
+        leaving = true
         hidden = Date()
         NotesModel.shared.finish()
-        NSAnimationContext.runAnimationGroup({ $0.duration = Motion.reduceMotion ? 0 : 0.12; panel.animator().alphaValue = 0 }) { MainActor.assumeIsolated { panel.orderOut(nil) } }
+        NSAnimationContext.runAnimationGroup({ $0.duration = Motion.reduceMotion ? 0 : 0.12; panel.animator().alphaValue = 0 }) {
+            MainActor.assumeIsolated { if self.leaving { self.leaving = false; panel.orderOut(nil); IslandController.shared?.passKeyboardOn() } }
+        }
     }
 
     /// The clipboard window hands a clip over while the note is in use.

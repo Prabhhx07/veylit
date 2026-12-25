@@ -124,7 +124,7 @@ private struct SearchHint: View {
             HStack(spacing: 6) {
                 Button("Show Me How") { m.showGuide(m.searchingLong ? .notFound : .setup) }.buttonStyle(ChipButtonStyle())
                 if m.bluetoothNote != nil && m.canAskForBluetooth {
-                    Button("Allow Bluetooth") { m.requestBluetooth() }.buttonStyle(ChipButtonStyle())
+                    Button(IslandModel.shared.compact ? "Bluetooth" : "Allow Bluetooth") { m.requestBluetooth() }.buttonStyle(ChipButtonStyle())
                 }
             }
             .padding(.top, 3)

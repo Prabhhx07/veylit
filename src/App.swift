@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Help.launched(knownUser: P.bool("onboarded", false) || P.defaults.object(forKey: "updateLastChecked") != nil)
         let env = ProcessInfo.processInfo.environment
         island = env["VEYLIT_SKIP_PANEL"] == nil ? IslandController() : nil
+        SecondPlayer.shared.start()
         MediaEngine.shared.start()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.island?.warmUp() }
         if env["VEYLIT_SKIP_MONITOR"] == nil { SystemMonitor.shared.start(); SystemMonitor.shared.refreshAudio() }
@@ -222,6 +223,9 @@ final class HotKeys {
         }
     }
 
+    /// The test copy adds ⇧⌘, so it never answers for the real one.
+    private static let modifiers = UInt32(controlKey | optionKey) | (P.testCopy ? UInt32(shiftKey | cmdKey) : 0)
+
     func start() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
@@ -232,7 +236,7 @@ final class HotKeys {
         }, 1, &spec, nil, &handler)
         for (id, key) in [(UInt32(1), UInt32(kVK_Space)), (2, UInt32(kVK_ANSI_N)), (3, UInt32(kVK_ANSI_P)), (4, UInt32(kVK_ANSI_V)), (5, UInt32(kVK_ANSI_Z))] {
             var ref: EventHotKeyRef?
-            if RegisterEventHotKey(key, UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x56594C54, id: id), GetApplicationEventTarget(), 0, &ref) == noErr, let ref { keys.append(ref) }
+            if RegisterEventHotKey(key, Self.modifiers, EventHotKeyID(signature: 0x56594C54, id: id), GetApplicationEventTarget(), 0, &ref) == noErr, let ref { keys.append(ref) }
         }
     }
 
@@ -262,7 +266,9 @@ enum Debug {
         default: break
         }
         switch url.path {
-        case "/demo": demoMedia(playing: q("playing") != "0")
+        case "/demo":
+            demoMedia(playing: q("playing") != "0")
+            if let other = q("second") { SecondPlayer.shared.heard("com.spotify.client", title: other, artist: "Bonobo", state: "Playing") }
         case "/clear": MediaModel.shared.active = false; MediaModel.shared.playing = false
         case "/notice": LiveCenter.shared.post(title: q("title") ?? "Your export is ready", detail: q("detail") ?? "Sample alert", kind: q("kind") ?? "preview", notify: false)
         case "/files":
@@ -295,12 +301,17 @@ enum Debug {
             case "glow": LivingLight.shared.play(.glow(warm: q("warm") == "1"))
             default: LivingLight.shared.previewPower()
             }
-        case "/tour": Tour.show(); if let path = q("path") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Tour.snapshot(to: path, step: Int(q("step") ?? "0") ?? 0) } }
+        case "/tour": Tour.show(); if let path = q("path") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Tour.snapshot(to: path, step: Int(q("step") ?? "0") ?? 0, after: Double(q("after") ?? "") ?? 1.6, scene: TourScene(rawValue: q("scene") ?? "")) } }
         case "/note":
             NoteWindow.shared.show()
             if q("sidebar") != nil { NotesModel.shared.sidebar = q("sidebar") == "1" }
             if let path = q("path") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { NoteWindow.shared.snapshot(to: path) } }
         case "/bench": if let path = q("path") { try? (IslandController.shared?.bench() ?? "").write(toFile: path, atomically: true, encoding: .utf8) }
+        case "/state":
+            // What each floating window says about itself, to check the shortcuts against.
+            guard let path = q("path") else { break }
+            let lines = NSApp.windows.filter { $0 is NSPanel && $0.isVisible }.map { "\(type(of: $0)) key=\($0.isKeyWindow) space=\($0.isOnActiveSpace) seen=\($0.occlusionState.contains(.visible)) alpha=\($0.alphaValue)" }
+            try? (["app active=\(NSApp.isActive) front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "none") clips=\(ClipboardModel.shared.visible) mode=\(model.mode)"] + lines).joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
         case "/undo": RecentsModel.shared.undoLast()
         case "/toggle": HotKeys.perform(1)
         case "/hideclips": ClipboardController.shared.hide()

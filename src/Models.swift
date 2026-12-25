@@ -206,7 +206,7 @@ final class IslandModel {
         if dropTargeted && P.drop { return 104 }
         if Activities.shared.privacy && [.today, .recent, .spaces].contains(tab) { return 92 }
         switch tab {
-        case .media: return MediaModel.shared.active ? (compact ? 116 : 138) : 72
+        case .media: return MediaModel.shared.active ? (compact ? 116 : 138) + (SecondPlayer.shared.shown == nil ? 0 : (compact ? 43 : 48)) : 72
         case .today: return TodayLayout.height
         case .focus: return Activities.shared.hasTimer ? 104 : 88
         case .spaces: return SpacesModel.shared.cardHeight

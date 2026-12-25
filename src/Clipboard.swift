@@ -412,7 +412,20 @@ final class ClipboardController {
     /// Room for the board and its shadow.
     private let size = CGSize(width: ClipboardTray.size.width + 80, height: ClipboardTray.size.height + 90)
 
-    func toggle() { ClipboardModel.shared.visible ? hide() : show() }
+    /// Puts it away only when it can be seen. One left behind on another desktop counts as closed, so
+    /// a press always does something.
+    func toggle() {
+        guard ClipboardModel.shared.visible else { return show() }
+        guard panel?.inSight == true || Date().timeIntervalSince(shownAt) < 0.4 else { putAway(); return show() }
+        hide()
+    }
+
+    /// Closes at once, without the animation, so it can open again where you are.
+    private func putAway() {
+        hide()
+        ClipboardModel.shared.visible = false
+        panel?.orderOut(nil)
+    }
 
     /// Debug helper: render the tray to a PNG.
     func snapshot(to path: String) {
@@ -484,6 +497,7 @@ final class ClipboardController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { [weak self] in
             guard let self, !ClipboardModel.shared.visible else { return }
             self.panel?.orderOut(nil)
+            IslandController.shared?.passKeyboardOn()
             ClipboardModel.shared.forgetDeleted()
         }
     }

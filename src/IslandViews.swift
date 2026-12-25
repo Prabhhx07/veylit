@@ -472,17 +472,19 @@ private struct TabPill: View {
     let selected: Bool
     let namespace: Namespace.ID
     @State private var hover = false
+    /// The open tab says its name, except in the compact size, where there isn't room.
+    private var named: Bool { selected && !IslandModel.shared.compact }
     var body: some View {
         Button { IslandModel.shared.select(tab) } label: {
             HStack(spacing: 5) {
                 Image(systemName: tab.symbol).symbolRenderingMode(tab == .focus ? .monochrome : .hierarchical).font(.system(size: 12, weight: .semibold))
-                if selected {
+                if named {
                     Text(tab.title).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize()
                         .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
                 }
             }
             .foregroundStyle(selected || hover ? Ink.primary : Ink.secondary)
-            .padding(.horizontal, selected ? 11 : 0)
+            .padding(.horizontal, named ? 11 : 0)
             .frame(minWidth: 26, minHeight: 24)
             .background {
                 if selected { Capsule().fill(Ink.selected).matchedGeometryEffect(id: "tab", in: namespace) }
@@ -494,7 +496,7 @@ private struct TabPill: View {
         .buttonStyle(PressScaleStyle())
         .overlay(alignment: .bottom) {
             // The name appears straight away, so nobody has to guess what an icon means.
-            if hover, !selected {
+            if hover, !named {
                 Text(tab.title).font(.system(size: 11, weight: .semibold)).fixedSize().foregroundStyle(.black)
                     .padding(.horizontal, 8).frame(height: 19).background(Capsule().fill(.white.opacity(0.94)))
                     .offset(y: 23).allowsHitTesting(false).transition(.opacity.combined(with: .offset(y: -3)))

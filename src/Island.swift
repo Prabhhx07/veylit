@@ -14,6 +14,11 @@ import AppKit
 import SwiftUI
 import QuickLookUI
 
+extension NSWindow {
+    /// Really on the screen you're looking at, not only open somewhere.
+    var inSight: Bool { isVisible && isOnActiveSpace && occlusionState.contains(.visible) }
+}
+
 final class IslandPanel: NSPanel {
     var onEscape: (() -> Void)?
     private var yielding = false
@@ -285,6 +290,10 @@ final class IslandController {
         expand(pinned: pinned)
         if pinned && (tab == .focus || tab == .today) { panel.makeKey() }
     }
+
+    /// When the note or clipboard window closes, AppKit hands the keyboard to the notch, which has
+    /// nothing to type in while it's closed. This passes it on to the app you were in.
+    func passKeyboardOn() { if model.mode != .expanded { panel.yieldKeyboard() } }
 
     func toggle() {
         if model.mode == .expanded { return collapse() }

@@ -369,6 +369,12 @@ private struct TodayPane: View {
                         else { CalendarEngine.shared.connect() }
                     }
                 }
+                LabeledContent {
+                    Button("Add Account…") { CalendarEngine.addAccount() }
+                } label: {
+                    Text("Use Google Calendar")
+                    Text("Choose Google, sign in, and leave Calendars on. Your meetings show up here by themselves.").font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section {
                 Toggle("Show iPhone Live Activities", isOn: $iphone)

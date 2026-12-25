@@ -75,7 +75,7 @@ enum Help {
                         ForEach(Help.gestures()) { g in
                             HStack(spacing: 8) {
                                 Image(systemName: g.symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.secondary).frame(width: 16)
-                                Text(g.name).font(.system(size: 12)).lineLimit(1)
+                                Text(g.name).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.85)
                             }
                             .frame(height: Help.row).accessibilityElement(children: .combine)
                         }

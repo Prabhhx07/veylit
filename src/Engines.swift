@@ -148,6 +148,7 @@ final class MediaEngine: @unchecked Sendable {
             let m = MediaModel.shared
             let newTrack = key != m.trackKey && !title.isEmpty
             if m.error != nil { m.error = nil }
+            if m.bundleID != bundleID { SecondPlayer.shared.handOver(from: m, to: bundleID) }
             if m.active != active { m.active = active }
             if m.title != title { m.title = title }
             if m.artist != artist { m.artist = artist }
@@ -434,6 +435,12 @@ final class CalendarEngine {
         default:
             clear(); model.connected = false; model.denied = true; model.status = "Calendar access is off in System Settings."
         }
+    }
+
+    /// A Google, Outlook or other account added to the Mac shares its calendars with every app that may
+    /// read them, so the sign-in stays between macOS and Google. Veylit never sees it.
+    static func addAccount() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension") { NSWorkspace.shared.open(url) }
     }
 
     func connect() {
