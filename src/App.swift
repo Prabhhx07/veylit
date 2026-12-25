@@ -301,6 +301,11 @@ enum Debug {
             case "glow": LivingLight.shared.play(.glow(warm: q("warm") == "1"))
             default: LivingLight.shared.previewPower()
             }
+        case "/tourframes":
+            guard let scene = TourScene(rawValue: q("scene") ?? ""), let path = q("path") else { break }
+            let fps = Double(q("fps") ?? "") ?? 0
+            let times = fps > 0 ? (0..<Int(scene.length * fps)).map { Double($0) / fps } : (q("at") ?? "").split(separator: ",").compactMap { Double($0) }
+            Tour.frames(of: scene, at: times, to: path, scale: CGFloat(Double(q("scale") ?? "") ?? 2))
         case "/tour": Tour.show(); if let path = q("path") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Tour.snapshot(to: path, step: Int(q("step") ?? "0") ?? 0, after: Double(q("after") ?? "") ?? 1.6, scene: TourScene(rawValue: q("scene") ?? "")) } }
         case "/note":
             NoteWindow.shared.show()

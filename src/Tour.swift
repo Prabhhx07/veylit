@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 enum Tour {
     private static var window: NSWindow?
-    fileprivate static let size = CGSize(width: 520, height: 500)
+    fileprivate static let size = CGSize(width: 560, height: 604)
 
     static func show() {
         if window == nil {
@@ -39,6 +39,20 @@ enum Tour {
     }
 }
 
+extension Tour {
+    /// Debug helper: draw moments of a scene to PNGs. Also how the website's pictures are made.
+    static func frames(of scene: TourScene, at times: [Double], to folder: String, scale: CGFloat) {
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        for (i, t) in times.enumerated() {
+            autoreleasepool {
+                let r = ImageRenderer(content: TourFrame(scene: scene, t: t)); r.scale = scale
+                guard let image = r.cgImage else { return }
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: String(format: "%@/%@-%04d.png", folder, scene.rawValue, i)))
+            }
+        }
+    }
+}
+
 struct TourStep {
     enum Extra { case button(String, @MainActor () -> Void), desktops, start, everything }
     let scene: TourScene, title: String, detail: String, extra: Extra
@@ -51,7 +65,7 @@ struct TourStep {
                  detail: "Drag files onto the notch and pick a PC, or scan the code with a phone. Nothing to install on the other side.",
                  extra: .button("Show Drop") { IslandController.shared?.open(.drop) }),
         TourStep(scene: .copies, title: "Nothing gets lost",
-                 detail: "⌃⌥V shows what you copied today. ⌃⌥Z brings back an app you closed or a file you moved. ⌃⌥N opens a note over anything.",
+                 detail: "⌃⌥V opens a window with everything you copied today. ⌃⌥Z brings back an app you closed or a file you moved. ⌃⌥N opens a note.",
                  extra: .button("Show Clipboard") { ClipboardController.shared.show() }),
         TourStep(scene: .desktops, title: "Move windows between desktops",
                  detail: "Drag a window to the notch and drop it on another desktop.",
@@ -76,13 +90,13 @@ private struct TourView: View {
                 if last { Everything(playing: $playing).padding(.top, 14) }
                 else {
                     Text(s.detail).font(.system(size: 13.5)).lineSpacing(2).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center).frame(width: 400).fixedSize(horizontal: false, vertical: true).padding(.top, 7)
+                        .multilineTextAlignment(.center).frame(width: 440).fixedSize(horizontal: false, vertical: true).padding(.top, 7)
                     extra(s.extra).padding(.top, 16)
                 }
             }
             .id(step)
             .transition(Motion.reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .offset(x: forward ? 24 : -24)), removal: .opacity.combined(with: .offset(x: forward ? -24 : 24))))
-            Spacer(minLength: 0)
+            Spacer(minLength: 22)
             HStack {
                 HStack(spacing: 6) {
                     ForEach(steps.indices, id: \.self) { i in
@@ -171,7 +185,7 @@ private struct ChoiceRow<Control: View>: View {
             Spacer(minLength: 8)
             control
         }
-        .padding(.horizontal, 14).padding(.vertical, 9).frame(width: 412)
+        .padding(.horizontal, 14).padding(.vertical, 9).frame(width: 440)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 }
@@ -181,9 +195,9 @@ private struct Everything: View {
     @Binding var playing: TourScene
     @State private var chosen = false
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             Text(playing.detail).font(.system(size: 13.5)).foregroundStyle(.secondary).contentTransition(.opacity).lineLimit(1)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 6), spacing: 7) {
                 ForEach(TourScene.everything) { one in
                     Button { pick(one) } label: {
                         VStack(spacing: 4) {
@@ -191,7 +205,7 @@ private struct Everything: View {
                             Text(one.name).font(.system(size: 10, weight: .medium))
                         }
                         .foregroundStyle(playing == one ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                        .frame(maxWidth: .infinity).frame(height: 46)
+                        .frame(maxWidth: .infinity).frame(height: 50)
                         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(playing == one ? 0.14 : 0.05)))
                         .contentShape(Rectangle())
                     }
@@ -201,11 +215,13 @@ private struct Everything: View {
                 }
             }
         }
-        .task {
+        // Each one plays to its end before the next. One they picked plays twice.
+        .task(id: playing) {
             guard !Motion.reduceMotion else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(2.6)) } catch { return }
-                if chosen { chosen = false; continue }     // stay a little longer on one they picked
+            let once = playing.length
+            do { try await Task.sleep(for: .seconds(chosen ? once * 2 : once)) } catch { return }
+            if !Task.isCancelled {
+                chosen = false
                 let all = TourScene.everything, i = all.firstIndex(of: playing) ?? 0
                 withAnimation(Motion.snappy) { playing = all[(i + 1) % all.count] }
             }
