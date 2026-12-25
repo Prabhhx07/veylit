@@ -196,6 +196,7 @@ private struct IslandPane: View {
     @AppStorage("livingLightWake") private var lightWake = true
     @AppStorage("livingLightMoments") private var lightMoments = true
     @AppStorage("idleMeeting") private var meeting = true
+    @AppStorage("idlePet") private var pet = false
     @AppStorage("tips") private var tips = true
     @AppStorage("spacesTab") private var spaces = false
     @AppStorage("spacesDrag") private var spacesDrag = true
@@ -229,6 +230,8 @@ private struct IslandPane: View {
                 Toggle("Peek when a new song starts", isOn: $peek)
                 Toggle("Two-finger swipes (skip songs, open, close)", isOn: $gestures)
                 Toggle("Show the next meeting when it's within half an hour", isOn: $meeting)
+                Toggle("A little cat while the island is idle", isOn: $pet)
+                    .onChange(of: pet) { _, on in IslandModel.shared.idlePet = on }
                 Toggle("Show a tip now and then", isOn: $tips)
             }
             Section("Desktops") {

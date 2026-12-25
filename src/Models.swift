@@ -21,6 +21,7 @@ enum P {
     static var idleMeeting: Bool { bool("idleMeeting", true) }
     static var trackPeek: Bool { bool("trackPeek", true) }
     static var idleClock: Bool { bool("idleClock", false) }
+    static var idlePet: Bool { bool("idlePet", false) }
     static var launchAtLogin: Bool { bool("launchAtLogin", false) }
     static var lockCard: Bool { bool("lockCards", true) }
     static var lockTitles: Bool { bool("lockTitles", true) }
@@ -140,6 +141,8 @@ final class IslandModel {
     var pinned = false
     var tab: IslandTab = .media
     var hovering = false
+    var idlePet = P.idlePet
+    var petWalking = false     // the island drops a little so the cat can pass under the notch
     var geometry = IslandGeometry()
     var style: IslandStyle = P.style
     /// The smaller size, for people who find the open island a lot.
@@ -190,7 +193,7 @@ final class IslandModel {
 
     func wing(for kind: CompactKind) -> CGFloat {
         switch kind {
-        case .idle: return 0
+        case .idle: return idlePet ? 42 : 0
         case .privacy: return geometry.hasNotch ? 30 : 0
         case .media, .shelf: return 36
         case .meeting: return 52
@@ -234,7 +237,8 @@ final class IslandModel {
         switch displayMode {
         case .compact:
             let w = g.baseWidth + wing(for: compactKind) * 2
-            let h = style == .floating ? g.barHeight - 6 : g.barHeight
+            var h = style == .floating ? g.barHeight - 6 : g.barHeight
+            if petWalking && g.hasNotch && compactKind == .idle { h += 22 }
             return CGSize(width: w + f * 2, height: h)
         case .peek:
             let top = style == .floating ? 0 : g.barHeight

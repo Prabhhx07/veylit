@@ -104,6 +104,7 @@ struct CompactContent: View {
         .padding(.horizontal, model.flare)
         .frame(height: model.targetSize.height)
         .foregroundStyle(Ink.primary)
+        .overlay { if kind == .idle && model.idlePet { IdlePet().transition(.opacity) } }
         .background {
             if kind == .hud, model.hud == .battery, model.hudCharging, P.livingLightPower {
                 LiquidLevel(level: model.hudValue).transition(.opacity)
